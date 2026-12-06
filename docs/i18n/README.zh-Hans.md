@@ -74,7 +74,7 @@ DsCode 的 SDD 旨在**交付软件**，而不是堆积形式。它只规划必�
 
 **技术栈无关。** Prettier、ESLint、TypeScript 和 npm 不是通用要求：验证器依据实际检测到的技术栈选择。.NET、Java、Python、Go、Rust、Delphi 等走同一路径。
 
-规范细节：[sdd-base.txt](../../sdd-contrato/sdd-base.txt) 与 [sdd-fluxo.md](../../sdd-contrato/sdd-fluxo.md)。
+规范细节：[AGENTS.md](../../AGENTS.md)。
 
 ---
 
@@ -92,7 +92,7 @@ DsCode 的 SDD 旨在**交付软件**，而不是堆积形式。它只规划必�
 
 ---
 
-## 30 秒安装
+## 安装
 
 从 **[发布页面](https://github.com/andrelncampos/dscode-public/releases)** 下载二进制文件。需要 **[Node.js 24+](https://nodejs.org)**。
 
@@ -131,7 +131,7 @@ dscode
 
 ### 3. 参加互动教程
 
-输入 `/quickstart` 参加 5 分钟教程。AI 通过构建示例项目演示完整的 SDD 流水线 — 你通过观察运行来学习，而不是阅读文档。
+输入 `/quickstart` 参加教程。AI 通过构建示例项目演示完整的 SDD 流水线 — 你通过观察运行来学习，而不是阅读文档。
 
 或运行 `dscode --quickstart` 直接进入教程。
 
@@ -160,7 +160,7 @@ dscode
 | ---------------------------------- | ---------------------------------------------------------- |
 | `/new`                             | 新对话 — 重置上下文                                        |
 | `/model`                           | 在 4 个供应商的 16 个模型之间切换                          |
-| `/quickstart`                      | 5 分钟 SDD 流水线互动教程                                  |
+| `/quickstart`                      | SDD 流水线互动教程                                         |
 | `/spec-plan`                       | 使用规范规划新功能                                         |
 | | `/spec-pipe <n>[,<n>...] / <first>..<last>` | SDD 交付：new → implement，按 roadmap 顺序逐个执行（不自动认证） |
 | [`/spec-test`](../spec-test_en.md) | 对规格进行独立诊断审计；仅在符合性得到证明时授予 `audited` |
@@ -168,9 +168,8 @@ dscode
 | `/steering-add`                    | 添加 AI 在每个会话中遵循的规则                             |
 | `/budget`                          | 按模型和时区查看项目成本                                   |
 | `/context`                         | 查看会话的 tokens、成本和缓存                              |
-| `/help`                            | 完整的命令和键盘快捷键列表                                 |
 
-> 📋 [52 个命令的完整列表](https://github.com/andrelncampos/dscode-public#todos-os-comandos-slash) — 包括模型管理、笔记、MCP 和技能。
+> 📋 [命令的完整列表](https://github.com/andrelncampos/dscode-public#todos-os-comandos-slash) — 包括模型管理、笔记、MCP 和技能。
 
 ---
 
@@ -215,7 +214,7 @@ tools: [read, grep, glob, bash]
 
 DsCode 是闭源软件，其可执行发行版在 MIT 许可证下提供。DsCode 特定修改的源代码不包含在公共发行版中。因此，DsCode 不作为开源软件呈现。
 
-本项目源自 [DeepCode (lessweb/deepcode-cli)](https://github.com/lessweb/deepcode-cli)，最初基于 MIT 许可。原始版权声明保留在 [LICENSE](LICENSE) 和 [NOTICE](NOTICE) 中。完整组件和许可证列表请参阅 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+本项目源自 [DeepCode (lessweb/deepcode-cli)](https://github.com/lessweb/deepcode-cli)，最初基于 MIT 许可。原始版权声明保留在 [LICENSE](../LICENSE) 和 [NOTICE](../CHANGELOG.md) 中。完整组件和许可证列表请参阅 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)。
 
 ---
 

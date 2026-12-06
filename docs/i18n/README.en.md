@@ -74,7 +74,7 @@ None of the three depends on `audited`: the result describes the **implementatio
 
 **Stack agnostic.** Prettier, ESLint, TypeScript and npm are not universal requirements: validators follow the stack actually detected. .NET, Java, Python, Go, Rust, Delphi and others take the same path.
 
-Normative detail: [sdd-base.txt](../../sdd-contrato/sdd-base.txt) and [sdd-fluxo.md](../../sdd-contrato/sdd-fluxo.md).
+Normative detail: [AGENTS.md](../../AGENTS.md).
 
 ---
 
@@ -92,7 +92,7 @@ Normative detail: [sdd-base.txt](../../sdd-contrato/sdd-base.txt) and [sdd-fluxo
 
 ---
 
-## Install in 30 seconds
+## Installation
 
 Download the binary from the **[releases page](https://github.com/andrelncampos/dscode-public/releases)**. Requires **[Node.js 24+](https://nodejs.org)**.
 
@@ -131,7 +131,7 @@ dscode
 
 ### 3. Take the interactive tour
 
-Type `/quickstart` for a 5-minute tour. The AI demonstrates the full SDD pipeline by building a sample project — you learn by watching it run, not by reading documentation.
+Type `/quickstart` for a guided tour. The AI demonstrates the full SDD pipeline by building a sample project — you learn by watching it run, not by reading documentation.
 
 Or run `dscode --quickstart` to jump straight into the tour.
 
@@ -160,7 +160,7 @@ Type `/` in the prompt to see the full menu. Here are the ones you'll use most:
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `/new`                                       | New conversation — resets context                                                                           |
 | `/model`                                     | Switch between 16 models across 4 providers                                                                 |
-| `/quickstart`                                | 5-minute interactive SDD pipeline tour                                                                      |
+| `/quickstart`                                | Interactive SDD pipeline tour                                                                               |
 | `/spec-plan`                                 | Plan new features with specs                                                                                |
 | | `/spec-pipe <n>[,<n>...] / <first>..<last>` | SDD delivery: new → implement, one spec at a time in roadmap order (no automatic certification) |
 | [`/spec-test`](../spec-test_en.md)           | Independent diagnostic audit of a spec; grants `audited` only on proven conformity                          |
@@ -169,9 +169,8 @@ Type `/` in the prompt to see the full menu. Here are the ones you'll use most:
 | `/steering-add`                              | Add a rule the AI follows in every session                                                                  |
 | `/budget`                                    | View project cost by model and timezone                                                                     |
 | `/context`                                   | View session tokens, cost, and cache                                                                        |
-| `/help`                                      | Full list of commands and keyboard shortcuts                                                                |
 
-> 📋 [Full list of 52 commands](https://github.com/andrelncampos/dscode-public#todos-os-comandos-slash) — including model management, notes, MCP, and skills.
+> 📋 [Full list of commands](https://github.com/andrelncampos/dscode-public#todos-os-comandos-slash) — including model management, notes, MCP, and skills.
 
 ---
 
@@ -225,7 +224,7 @@ DsCode is closed-source software with executable distributions made available un
 - ✅ Benchmarking and publication of results
 - ✅ Modification of distributed artifact, where technically possible
 
-This project derives from [DeepCode (lessweb/deepcode-cli)](https://github.com/lessweb/deepcode-cli), originally licensed under MIT. The original copyright notice is preserved in [LICENSE](LICENSE) and [NOTICE](NOTICE). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for the full list of components and licenses.
+This project derives from [DeepCode (lessweb/deepcode-cli)](https://github.com/lessweb/deepcode-cli), originally licensed under MIT. The original copyright notice is preserved in [LICENSE](../LICENSE) and [NOTICE](../CHANGELOG.md). See [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) for the full list of components and licenses.
 
 ---
 

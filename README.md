@@ -22,7 +22,7 @@
 <br/>
 </div>
 
-O **DsCode** é um assistente de programação que roda no terminal. Ele integra modelos de diferentes provedores — como DeepSeek, OpenAI, Anthropic, Gemini, GLM, Muse Spark e modelos locais — para analisar, revisar e escrever código no projeto. Os modelos disponíveis dependem da configuração e da versão instalada.
+O **DsCode** é um assistente de programação que roda no terminal. Ele integra modelos de diferentes provedores — como DeepSeek, OpenAI, Anthropic, Gemini, GLM, Muse Spark e modelos locais — para analisar, revisar e escrever código no projeto. Os modelos disponíveis dependem da configuração e da versão instalada. Para Qwen 3.8 27B local com vLLM, consulte o [guia de configuração e homologação no GB10](docs/qwen38-vllm-local-operations.md).
 
 O DsCode oferece ferramentas de planejamento orientado a especificações (SDD), implementação, validação e auditoria. A arquitetura SDD v21 integra essas capacidades em **um ciclo único de engenharia**, no qual erros de compilação e testes retornam ao mesmo executor até a correção, dentro de limites seguros. A certificação permanece determinística e depende de evidências reais; o agente não aprova suas próprias alterações. O motor v21 está ativo; a homologação operacional de ponta a ponta em `/spec-pipe` real foi executada em 04/11/2026 com as specs 3900 e 3910, ambas encerradas em `implemented`. A certificação `audited` não foi executada nessas specs: ela continua sendo um ato explícito de auditoria.
 
@@ -40,7 +40,7 @@ flowchart LR
     T -. "Achados: insumo do próximo /spec-plan" .-> P
 ```
 
-> **Delivery-first:** o `/spec-pipe` executa `spec-new → spec-implement` e entrega o trabalho efetivo. Ele **não** roda `/spec-test` automaticamente e **não** exige `audited` para concluir. A auditoria é um ato explícito do usuário, rigoroso e independente: ela diagnostica a implementação e só concede `audited` com conformidade comprovada. Consulte [o contrato v21](sdd-contrato/sdd-fluxo.md). Não confunda código escrito com spec certificada.
+> **Delivery-first:** o `/spec-pipe` executa `spec-new → spec-implement` e entrega o trabalho efetivo. Ele **não** roda `/spec-test` automaticamente e **não** exige `audited` para concluir. A auditoria é um ato explícito do usuário, rigoroso e independente: ela diagnostica a implementação e só concede `audited` com conformidade comprovada. Consulte o [AGENTS.md](AGENTS.md). Não confunda código escrito com spec certificada.
 
 **Política de qualidade:** continuar implementação e correção quando houver trabalho seguro; pausar somente quando recursos ou segurança exigirem; declarar `audited` apenas com aceitação verificada. Falhas reais não são ocultadas.
 
@@ -54,6 +54,8 @@ flowchart LR
 | **Steering**            | Regras persistentes que a IA segue em todas as sessões                                                 | Controle granular: adicione, liste, altere e remova regras por posição                                    |
 
 ---
+
+**GPT‑6.2 Sol:** disponível em `/model`, com reasoning padrão `medium`, sem substituir o Sol 6.1 nem alterar o modelo padrão. Na OpenAI direta, reutiliza Responses e o cache existente: instruções estáveis no início de `input` como `developer`, breakpoints explícitos quando `openaiPromptCache` está habilitado e TTL configurável (`30m` ou `12h`, `openaiPromptCacheTtl`). O cache implícito do provedor não exige habilitar essa opção. Ferramentas exigem Responses; `flex` não é suportado. O modo stateless preserva a ordem original de texto, reasoning criptografado e ferramentas, sem ativar armazenamento no servidor; edições no prefixo ou mudanças na configuração que produziu a resposta invalidam o estado dependente. Trocas entre versões não reutilizam estado opaco de reasoning. A taxa de cache depende do prefixo e da disponibilidade do provedor; não há prewarm artificial.
 
 ## Como o SDD do DsCode trabalha
 
@@ -83,11 +85,11 @@ Nenhum dos três depende de `audited`: o resultado descreve a **implementação*
 
 **Agnóstico de stack.** Prettier, ESLint, TypeScript e npm não são requisitos universais: os validadores são escolhidos pela stack realmente detectada. Projetos .NET, Java, Python, Go, Rust, Delphi e outros seguem o mesmo caminho.
 
-**Estado de implantação.** O motor está ativo e homologado nos gates determinísticos (`check`, `build` e suíte afetada). A homologação operacional em `/spec-pipe` real foi executada em 04/11/2026 com as specs 3900 e 3910, ambas encerradas em `implemented`; a entrega não concede `audited`, e a certificação permanece uma auditoria explícita (`/spec-test`), não executada nessas specs. Contrato v20 parseável continua suportado; o contrato v21 ativo é declarado em modo `v21-guidance`. Detalhe normativo em [sdd-base.txt](sdd-contrato/sdd-base.txt) e [sdd-fluxo.md](sdd-contrato/sdd-fluxo.md). Na validação Node com plano `selected`, `passed` só é creditado com evidência estruturada por arquivo que atravessa backend e gate — stdout é diagnóstico e nunca vira prova, a identidade cobre bootstrap e a entrada `import` do loader, e o transporte tolera caminho não-regular, saída excessiva, timeout e cancelamento. Esse harness dirigido foi executado neste checkout em Windows, com `bundle` validando a identidade do runner.
+**Estado de implantação.** O motor está ativo e homologado nos gates determinísticos (`check`, `build` e suíte afetada). A homologação operacional em `/spec-pipe` real foi executada em 04/11/2026 com as specs 3900 e 3910, ambas encerradas em `implemented`; a entrega não concede `audited`, e a certificação permanece uma auditoria explícita (`/spec-test`), não executada nessas specs. Contrato v20 parseável continua suportado; o contrato v21 ativo é declarado em modo `v21-guidance`. Detalhe normativo em [AGENTS.md](AGENTS.md). Na validação Node com plano `selected`, `passed` só é creditado com evidência estruturada por arquivo que atravessa backend e gate — stdout é diagnóstico e nunca vira prova, a identidade cobre bootstrap e a entrada `import` do loader, e o transporte tolera caminho não-regular, saída excessiva, timeout e cancelamento. Esse harness dirigido foi executado neste checkout em Windows, com `bundle` validando a identidade do runner.
 
 ---
 
-## Instale em 30 segundos
+## Instalação
 
 Baixe o binário na **[página de releases](https://github.com/andrelncampos/dscode-public/releases)**. O `package.json` do snapshot examinado declara **[Node.js 24+](https://nodejs.org)**. A homologação-alvo da reforma é **Node.js 26**, mas a alteração do requisito mínimo depende de decisão e validação separadas.
 
@@ -136,7 +138,7 @@ dscode
 
 ### 3. Faça o tour interativo
 
-Digite `/quickstart` para um tour de 5 minutos. O tour apresenta os comandos e um projeto de exemplo. A conclusão automática das specs depende do comportamento da versão instalada.
+Digite `/quickstart` para um tour. O tour apresenta os comandos e um projeto de exemplo. A conclusão automática das specs depende do comportamento da versão instalada.
 
 Ou execute `dscode --quickstart` para pular direto para o tour.
 
@@ -154,16 +156,22 @@ O `settings.json` é **esparso**: só o que você declarar existe; todo o resto 
 | `reasoningEffort`          | Profundidade de raciocínio                              | `"max"`                               |
 | `permissions`              | `allow` / `deny` / `ask` / `defaultMode` por escopo     | `{"deny":["mutate-git-log"]}`         |
 | `trust.tools`              | Aprovação persistente de uma ferramenta                 | `{"bash":{"approved":true}}`          |
-| `trustedReadRoots`         | Diretórios externos somente leitura                     | `["/srv/docs"]`                       |
+| `trustedReadRoots`         | Lista legada; não controla a leitura local dedicada     | `["/srv/docs"]`                       |
 | `mcpServers`               | Servidores MCP                                          | veja [docs/mcp.md](docs/mcp.md)       |
 | `memory`                   | Retenção e limites do histórico                         | `{"recentTurns":10}`                  |
 | `budget`                   | Alerta de custo diário/mensal (não bloqueia)            | `{"dailyLimit":5}`                    |
-| `sdd.profile`              | Perfil de rotas técnicas do SDD (sem critério de preço) | `"economic"`                          |
+| `sdd.profile`              | Perfil legado; não altera a rota de execução | `"economic"`                          |
 | `sdd.validationExecution`  | Autoriza validação no host                              | `{"allowTrustedLocalExecution":true}` |
 | `sdd.autonomousCorrection` | Correção autônoma no `/spec-pipe`                       | `true`                                |
 | `cacheMode`                | Consciência de cache de prefixo                         | `"strict"`                            |
 | `terminalTitleTemplate`    | Título do terminal                                      | `"{{cwd}}"`                           |
 | `locale`                   | Idioma da interface                                     | `"pt"`                                |
+
+Use `/settings` para descobrir todas as chaves públicas: filtro Todas / Personalizadas / Não personalizadas (`Ctrl+F`), detalhe navegável da chave (`Ctrl+D`), valor padrão, configurado, efetivo e origem, restauração ao padrão (`Ctrl+R`) e geração dos arquivos de referência (`Ctrl+G`). A restauração remove a personalização — nunca grava o default. `Ctrl+G` produz `.dscode/settings.schema.json` (autocompletar e validar no editor) e `.dscode/settings.reference.jsonc` (catálogo comentado); nenhum dos dois é lido pelo motor. Veja [docs/configuration.md](docs/configuration.md#411-generated-reference-files).
+
+As ferramentas de leitura local dedicada podem consultar arquivos e diretórios verificados em outros projetos ou volumes locais, sem cadastrar pastas. As permissões independentes continuam em vigor, credenciais dedicadas são bloqueadas e valores sensíveis em configurações são protegidos. A gravação continua confinada à raiz canônica do workspace; shell, snapshots, artefatos, índices e políticas do harness não ganham acesso. `/trusted-roots-add`, `/trusted-roots-list` e `/trusted-roots-remove` continuam administrando a preferência legada sem alterar essas decisões.
+
+Sem um esquema associado à operação, o DsCode usa o modelo e o nível de `/thinking` selecionados, inclusive em todas as etapas do `/spec-pipe`, na compactação e nas chamadas de apoio. Perfis SDD legados não substituem a seleção. Para mudar o nível por etapa, vincule um esquema e configure o nível nele; vincular um esquema sem nível explícito não altera o thinking do modelo que executa a etapa.
 
 ### Política de execução
 
@@ -198,9 +206,9 @@ Digite `/` no prompt para ver o menu completo. Aqui estão os que você mais vai
 | Comando                                     | Descrição                                                                                               |
 | ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `/new`                                      | Nova conversa — zera o contexto                                                                         |
-| `/model`                                    | Trocar entre 44 modelos (DeepSeek, OpenAI, Anthropic, Gemini, GLM, Muse Spark, locais)                  |
+| `/model`                                    | Trocar entre os modelos disponíveis (DeepSeek, OpenAI, Anthropic, Gemini, GLM, Muse Spark, locais)                  |
 | `/model-add`                                | Cadastrar modelo pelo wizard unificado (testa antes de salvar)                                          |
-| `/quickstart`                               | Tour interativo de 5 minutos pelo pipeline SDD                                                          |
+| `/quickstart`                               | Tour interativo pelo pipeline SDD                                                                       |
 | `/spec-plan`                                | Planejar novas funcionalidades com specs                                                                |
 | `/spec-pipe <n>`                            | Entrega SDD: new → implement (sem certificação automática)                                              |
 | [`/spec-test`](docs/spec-test.md)           | Auditoria diagnóstica independente de uma spec; concede `audited` só com conformidade comprovada        |
@@ -209,11 +217,10 @@ Digite `/` no prompt para ver o menu completo. Aqui estão os que você mais vai
 | `/steering-add`                             | Adicionar regra que a IA segue em todas as sessões                                                      |
 | `/budget`                                   | Ver custo acumulado do projeto por modelo e timezone                                                    |
 | `/context`                                  | Ver tokens, custo e cache da sessão                                                                     |
-| `/docs`                                     | Consultar documentação técnica atualizada (Exa/Google)                                                  |
+| `/docs-search <termo>`                      | Consultar documentação técnica atualizada (Exa/Google)                                                  |
 | `/sdd`                                      | Configurar o pipeline SDD (depth, cascade) sem editar JSON                                              |
-| `/help`                                     | Lista completa de comandos e atalhos                                                                    |
 
-> 📋 [Lista completa dos 52 comandos](https://github.com/andrelncampos/dscode-public#todos-os-comandos-slash) — incluindo gestão de modelos, notas, MCP e skills.
+> 📋 [Lista completa dos comandos](https://github.com/andrelncampos/dscode-public#todos-os-comandos-slash) — incluindo gestão de modelos, notas, MCP e skills.
 
 ---
 
