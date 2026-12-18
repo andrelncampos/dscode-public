@@ -22,11 +22,13 @@
 <br/>
 </div>
 
-**DsCode** is a terminal-based AI coding assistant. You talk to **16 models across DeepSeek V4, OpenAI GPT-5.x, Anthropic Claude, and Google Gemini** — and it analyzes, suggests, reviews, and writes code in your project.
+**DsCode** is a terminal-based AI coding assistant. You talk to models from **DeepSeek, OpenAI, Anthropic, Google Gemini, Z.AI GLM, Muse Spark, and local endpoints** — and it analyzes, suggests, reviews, and writes code in your project.
 
 The difference: DsCode is the **only** assistant with a complete Spec-Driven Development (SDD) pipeline. It doesn't just write code — it **plans** what to build, **verifies** quality, **implements** tasks, and **audits** the result. All with automatic correction at each step.
 
 ---
+
+> **User manual:** start with the [Usage guide](../manual/guia_en.md) or the [full manual](../manual/README_en.md) — journeys, recipes, Delivery-First flow and glossary. Inside the TUI, type `/manual` or press `?` and choose **Manual**; paths are shown relative to the DsCode installation.
 
 ## What makes DsCode unique
 
@@ -34,16 +36,17 @@ The difference: DsCode is the **only** assistant with a complete Spec-Driven Dev
 flowchart LR
     P["/spec-plan<br/>Plans"] --> N["/spec-new<br/>Creates specs"]
     N --> I["/spec-implement<br/>Implements"]
-    I --> D[✅ Delivered]
-    I -. "optional, on request" .-> T["/spec-test<br/>Audits"]
-    T -- "Conformity proven" --> A[🔒 Audited]
+    I --> D["Delivered<br/>implemented"]
+    D -. "optional, selective" .-> S["/spec-stabilize<br/>Reviews and fixes"]
+    D -. "optional, on request" .-> T["/spec-test<br/>Audits and certifies"]
+    T -- "Conformity proven" --> A["audited"]
     T -. "Findings feed the next /spec-plan" .-> P
 ```
 
 | Capability           | What it does                                                                       | Why no other tool has it                                                     |
 | -------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | **SDD Pipeline**     | Delivery cycle: plan → create → implement, with optional explicit diagnostic audit | NONSTOP autonomy with deterministic gates — the LLM drafts, the code decides |
-| **Multi-provider**   | DeepSeek V4, OpenAI GPT-5.x, Anthropic Claude, Google Gemini                       | Switch providers without changing a single line of configuration             |
+| **Multi-provider**   | DeepSeek, OpenAI, Anthropic, Google Gemini, Z.AI GLM, Muse Spark, local endpoints   | Switch providers without changing a single line of configuration             |
 | **Skills as agents** | Isolated subagents with their own model, tools, and thinking                       | Each skill runs sandboxed — never pollutes the main context                  |
 | **Native MCP**       | Connect databases, browsers, and external APIs                                     | Integrated across all 3 layers: skills, specs, and TUI                       |
 | **Steering**         | Persistent rules the AI follows in every session                                   | Granular control: add, list, edit, and remove rules by position              |
@@ -56,7 +59,7 @@ DsCode's SDD exists to **deliver software**, not to collect formalities. It plan
 
 **NONSTOP is the normal behaviour.** A failing test, an unfound textual criterion or a document that diverged from the implementation does not, by itself, stop the work: it produces a diagnosis, one bounded correction when actionable, and the flow continues. Stopping is reserved for real impediments — security, permission, integrity, explicit user cancellation or an inability to run safely.
 
-**Proportional validation.** While implementing, the agent runs focused checks and the tests tied to the change. No implementation invocation — `/spec-pipe` or a direct `/spec-implement` — runs the quality bundle, the directed suite or the task's declared commands as a closing step: the recorded fact is `not-applicable`, nothing is postponed and nothing is recovered at the end (ADR-032/ADR-039). Those commands remain available as explicit developer action (CI, pre-push hook) and inside `/spec-test`. To review and repair what was already delivered, use `/spec-stabilize`: it looks for real defects, fixes them and re-evaluates, and never certifies.
+**Proportional validation.** While implementing, the agent runs focused checks and the tests tied to the change. No implementation invocation — `/spec-pipe` or a direct `/spec-implement` — runs the quality bundle, the directed suite or the task's declared commands as a closing step: the recorded fact is `not-applicable`, nothing is postponed and nothing is recovered at the end (ADR-032/ADR-039). Those commands remain available as explicit developer action (CI, pre-push hook) and inside `/spec-test`. To review and repair what was already delivered, use `/spec-stabilize`: it is **optional and selective** — use it on critical or complex specs, when a defect is suspected, or before auditing —, fixes and re-evaluates, and never certifies. The [Usage guide](../manual/guia_en.md) has the decision table.
 
 **Three terminal results** for `/spec-pipe`:
 
@@ -67,6 +70,8 @@ DsCode's SDD exists to **deliver software**, not to collect formalities. It plan
 | `BLOCKED`                 | Mandatory impediment — security, integrity, permission, cancellation or an unusable runtime |
 
 None of the three depends on `audited`: the result describes the **implementation**. `/spec-pipe` runs `spec-new → spec-implement` and **delivers**; it never runs `/spec-test` automatically. Run `/spec-test <n>` for the independent audit: it is the only authority that grants `audited`, only with proven conformity; when it finds problems, it preserves `implemented` and writes a report `/spec-plan` can consume.
+
+**You do not have to run `/spec-stabilize` on every delivered spec.** It is optional and selective: use it on critical or complex specs, when a defect is suspected, or before an important audit or release. When using both, stabilize before auditing — stabilization may change code and `/spec-test` must evaluate the final version.
 
 **The pipe does not spend time certifying itself.** `/spec-pipe` runs neither the quality bundle, the directed suite nor the `validationCommands` a task declares: nothing is postponed, so nothing is recovered at the close, and the recorded fact is `not-applicable`. Textual criteria, unproven obligations and documentary contract drift are named pending items in the report: they never veto the delivery nor reopen a completed task. `/spec-test` keeps the rigorous audit; it never repairs code or reopens tasks, and not running it is never reported as an approval.
 
@@ -83,7 +88,7 @@ Normative detail: [AGENTS.md](../../AGENTS.md).
 |                     | DsCode                     | GitHub Copilot | Cursor      | Claude Code       | Amazon Kiro     |
 | ------------------- | -------------------------- | -------------- | ----------- | ----------------- | --------------- |
 | **Terminal-native** | ✅ Native TUI              | ❌ IDE only    | ❌ IDE only | ✅ CLI            | ⚠️ IDE + CLI    |
-| **Multi-provider**  | ✅ 4 providers             | ❌ GitHub only | ⚠️ Limited  | ❌ Anthropic only | ❌ Bedrock only |
+| **Multi-provider**  | ✅ Multi-provider         | ❌ GitHub only | ⚠️ Limited  | ❌ Anthropic only | ❌ Bedrock only |
 | **SDD Pipeline**    | ✅ Complete + auto-correct | ❌             | ❌          | ❌                | ✅ IDE-based    |
 | **Skills/Agents**   | ✅ Isolated subagents      | ❌             | ⚠️ Rules    | ⚠️ Hooks          | ✅ Powers       |
 | **Free**            | ✅ No cost                 | ⚠️ Limited     | ⚠️ Limited  | ⚠️ Credits        | ❌ Bedrock cost |
@@ -103,24 +108,28 @@ Download the binary from the **[releases page](https://github.com/andrelncampos/
 
 Extract and run `./dscode`. DsCode checks for updates automatically on startup.
 
+### Command line
+
+| Use | What it does |
+| --- | --- |
+| `dscode` | Opens the interactive TUI in the current directory. |
+| `dscode -p "<text>"` or `dscode --prompt "<text>"` | Opens the TUI with the prompt already filled in. |
+| `dscode --quickstart` | Opens the interactive SDD pipeline tour directly. |
+| `dscode --audit` | Safe audit mode: runs no shell commands and writes no files outside `.dscode`. |
+| `dscode --version` or `-v` | Prints version, Node and platform. |
+| `dscode --self-check` | Verifies installed assets and validation providers. |
+| `dscode --update` | Checks for updates and installs the latest one. |
+| `dscode --help` or `-h` | Shows help with flags and TUI shortcuts. |
+
 ---
 
 ## First use
 
-### 1. Configure your key
+### 1. Configure your model
 
-Create `~/.dscode/settings.json` with your API key:
+Run `dscode` inside your project. On first use, type `/model` and choose the add-model option in the **Models** tab; registration follows the numbered options (cloud, OpenRouter or local), tests the model and stores the credential **encrypted** in `.dscode/settings.json` — never in plain text. For help at any time, press `?` (shortcuts, commands and Manual) and use `/quickstart` for the guided tour.
 
-```json
-{
-  "env": {
-    "MODEL": "deepseek-v4-pro",
-    "BASE_URL": "https://api.deepseek.com",
-    "API_KEY": "your-key-here"
-  },
-  "thinkingEnabled": true
-}
-```
+Models, endpoints and LLM credentials always live in the project file; there is no global layer for them. The only exception is the external search service configuration (`docs`), which may be inherited from `~/.dscode/settings.json` when the project does not declare the block. See [configuration.md](../configuration.md).
 
 ### 2. Open your project and start
 
@@ -134,6 +143,8 @@ dscode
 Type `/quickstart` for a guided tour. The AI demonstrates the full SDD pipeline by building a sample project — you learn by watching it run, not by reading documentation.
 
 Or run `dscode --quickstart` to jump straight into the tour.
+
+To go beyond the tour, open the [Usage guide](../manual/guia_en.md): it brings paths by goal, daily usage tips, when to move on, stabilize or audit, and frequently asked questions. The [full manual](../manual/README_en.md) is available inside the TUI via `/manual` or `?` → **Manual**.
 
 ---
 
@@ -156,21 +167,21 @@ Or run `dscode --quickstart` to jump straight into the tour.
 
 Type `/` in the prompt to see the full menu. Here are the ones you'll use most:
 
-| Command                                      | Description                                                                                                 |
-| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `/new`                                       | New conversation — resets context                                                                           |
-| `/model`                                     | Switch between 16 models across 4 providers                                                                 |
-| `/quickstart`                                | Interactive SDD pipeline tour                                                                               |
-| `/spec-plan`                                 | Plan new features with specs                                                                                |
-| | `/spec-pipe <n>[,<n>...] / <first>..<last>` | SDD delivery: new → implement, one spec at a time in roadmap order (no automatic certification) |
-| [`/spec-test`](../spec-test_en.md)           | Independent diagnostic audit of a spec; grants `audited` only on proven conformity                          |
-| [`/spec-stabilize`](../spec-stabilize_en.md) | Reviews the delivered implementation, fixes real defects and re-evaluates until stable; **never certifies** |
-| `/init`                                      | Create `AGENTS.md` with instructions for the AI                                                             |
-| `/steering-add`                              | Add a rule the AI follows in every session                                                                  |
-| `/budget`                                    | View project cost by model and timezone                                                                     |
-| `/context`                                   | View session tokens, cost, and cache                                                                        |
+| Command                                      | Description                                                                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `/new`                                       | New conversation — resets context                                                                                                    |
+| `/model`                                     | Switch between the configured models across providers                                                                                |
+| `/quickstart`                                | Interactive SDD pipeline tour; the full guide is under `/manual` or `?` → Manual                                                  |
+| `/spec-plan`                                 | Plan new features with specs                                                                                                         |
+| `/spec-pipe <n>[,<n>...]`                    | SDD delivery: new → implement, one spec at a time in roadmap order (no automatic certification)                                      |
+| [`/spec-test`](../spec-test_en.md)           | Optional, on request: independent diagnostic audit; grants `audited` only on proven conformity                                       |
+| [`/spec-stabilize`](../spec-stabilize_en.md) | Optional and selective: reviews and fixes the delivered implementation until stable (with revalidated `proofs`); **never certifies** |
+| `/init`                                      | Create `AGENTS.md` with instructions for the AI                                                                                      |
+| `/steering-add`                              | Add a rule the AI follows in every session                                                                                           |
+| `/budget`                                    | View project cost by model and timezone                                                                                              |
+| `/context`                                   | View session tokens, cost, and cache                                                                                                 |
 
-> 📋 [Full list of commands](https://github.com/andrelncampos/dscode-public#todos-os-comandos-slash) — including model management, notes, MCP, and skills.
+> Type `/` in the prompt to open the full command menu — including model management, notes, MCP, and skills — and use `/manual` for the user manual.
 
 ---
 
@@ -195,6 +206,23 @@ model: deepseek-flash
 tools: [read, grep, glob, bash]
 ```
 
+Fields recognized in the `SKILL.md` frontmatter:
+
+| Field | Required | Values | Effect |
+| --- | --- | --- | --- |
+| `name` | no | text | Displayed name; defaults to the folder name. |
+| `description` | no | text | Summary shown in the selector and used to load the skill by keywords. |
+| `inclusion` | no | `auto` (default) or `manual` | `manual` keeps the skill out of automatic loading; it enters only when you select it with `/skills`. |
+| `mode` | no | `prompt` (default) or `agent` | `agent` runs the skill as an isolated subagent. |
+| `tools` | yes in `mode: agent` | list | Tools available to the subagent; a missing or invalid list falls the skill back to `prompt`. A declared tool that does not exist in the runtime produces a skill error. |
+| `model` | no | id or instance key | Declared subagent model; the active matrix resolves the executing instance and a mismatch becomes a diagnostic. |
+| `thinking` | no | `enabled` or `disabled` | Subagent thinking preference; a mismatch is diagnosed without rejecting execution. |
+| `maxTurns` | no | positive integer | Subagent turn limit (default 50). |
+| `timeout` | no | positive integer (ms) | Subagent maximum time (default 300000). |
+| `steering` | no | list of MCP policy rules | Each rule has the form `- MCP: <action> mcp__<pattern>`, with action `allow`, `ask` or `deny`, applied while the skill is loaded. |
+
+The skill folder may also contain a local `mcp.json` in the same `{ "servers": { ... } }` shape; those servers exist only while the skill is in use (see [mcp.md](../mcp.md)).
+
 ---
 
 ## Security
@@ -206,6 +234,8 @@ tools: [read, grep, glob, bash]
 | **Review diffs**                          | DsCode shows every change — the AI can make mistakes         |
 | **Never commit `settings.json`**          | It contains your API key (`.gitignore` already excludes it)  |
 | **Use a separate branch for experiments** | `git checkout -b ai-experiment` before risky changes         |
+
+Permission scopes and confirmation prompt options are described in [permission.md](../permission.md); turn-end script notification is in [notify.md](../notify.md).
 
 ---
 

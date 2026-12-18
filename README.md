@@ -28,19 +28,22 @@ O DsCode oferece ferramentas de planejamento orientado a especificações (SDD),
 
 ---
 
+> **Manual do usuário:** comece pelo [Guia de uso](docs/manual/guia.md) ([English](docs/manual/guia_en.md)) ou pelo [manual completo](docs/manual/README.md) — jornadas, receitas, fluxo Delivery-First e glossário. Dentro da TUI, digite `/manual` ou pressione `?` e escolha **Manual**; os caminhos exibidos são relativos à instalação do DsCode.
+
 ## Principais capacidades
 
 ```mermaid
 flowchart LR
     P["/spec-plan<br/>Planeja"] --> N["/spec-new<br/>Especifica"]
     N --> I["/spec-implement<br/>Implementa, valida e corrige"]
-    I --> D["Entrega<br/>COMPLETED"]
-    I -. "opcional, sob solicitação" .-> T["/spec-test<br/>Audita"]
-    T -- "Conformidade comprovada" --> A["Audited"]
+    I --> D["Entrega<br/>implemented"]
+    D -. "opcional, seletivo" .-> S["/spec-stabilize<br/>Revisa e corrige"]
+    D -. "opcional, sob solicitação" .-> T["/spec-test<br/>Audita e certifica"]
+    T -- "Conformidade comprovada" --> A["audited"]
     T -. "Achados: insumo do próximo /spec-plan" .-> P
 ```
 
-> **Delivery-first:** o `/spec-pipe` executa `spec-new → spec-implement` e entrega o trabalho efetivo. Ele **não** roda `/spec-test` automaticamente e **não** exige `audited` para concluir. A auditoria é um ato explícito do usuário, rigoroso e independente: ela diagnostica a implementação e só concede `audited` com conformidade comprovada. Consulte o [AGENTS.md](AGENTS.md). Não confunda código escrito com spec certificada.
+> **Delivery-first:** o `/spec-pipe` executa `spec-new → spec-implement` e entrega o trabalho efetivo. Ele **não** roda `/spec-test` automaticamente e **não** exige `audited` para concluir. A auditoria e a estabilização são atos explícitos e opcionais do usuário: `/spec-stabilize` revisa e corrige código entregue sem certificar; `/spec-test` diagnostica a implementação e só concede `audited` com conformidade comprovada. Consulte o [AGENTS.md](AGENTS.md) e o [Guia de uso](docs/manual/guia.md). Não confunda código escrito com spec certificada.
 
 **Política de qualidade:** continuar implementação e correção quando houver trabalho seguro; pausar somente quando recursos ou segurança exigirem; declarar `audited` apenas com aceitação verificada. Falhas reais não são ocultadas.
 
@@ -63,7 +66,7 @@ O SDD do DsCode existe para **entregar software**, não para colecionar formalid
 
 **NONSTOP é o comportamento normal.** Um teste que falhou, um critério textual que não foi encontrado ou um documento que divergiu da implementação não interrompem o trabalho por si só: geram diagnóstico, uma correção limitada quando é acionável, e continuam. Parar é reservado a impedimentos reais — segurança, permissão, integridade, cancelamento explícito do usuário ou impossibilidade de executar com segurança.
 
-**Validação proporcional.** Durante a implementação o agente faz checagens locais e roda os testes ligados à mudança. Nenhuma invocação de implementação — `/spec-pipe` ou `/spec-implement` direto — executa o bundle de qualidade, a suíte direcionada ou os comandos declarados por tarefa como fechamento: o fato registrado é `not-applicable`, nada é adiado e nada é recuperado ao encerrar (ADR-032/ADR-039). Esses comandos continuam disponíveis como ação explícita do desenvolvedor (CI, hook de push) e dentro do `/spec-test`. Para revisar e corrigir o que já foi entregue existe `/spec-stabilize`: ele procura defeitos reais, corrige e reavalia, e nunca certifica.
+**Validação proporcional.** Durante a implementação o agente faz checagens locais e roda os testes ligados à mudança. Nenhuma invocação de implementação — `/spec-pipe` ou `/spec-implement` direto — executa o bundle de qualidade, a suíte direcionada ou os comandos declarados por tarefa como fechamento: o fato registrado é `not-applicable`, nada é adiado e nada é recuperado ao encerrar (ADR-032/ADR-039). Esses comandos continuam disponíveis como ação explícita do desenvolvedor (CI, hook de push) e dentro do `/spec-test`. Para revisar e corrigir o que já foi entregue existe `/spec-stabilize`: ele é **opcional e seletivo** — use em specs críticas ou complexas, com suspeita de defeito, ou antes de auditar —, corrige e reavalia, e nunca certifica. O [Guia de uso](docs/manual/guia.md) traz a tabela de decisão.
 
 **Três resultados terminais** para `/spec-pipe`:
 
@@ -76,6 +79,8 @@ O SDD do DsCode existe para **entregar software**, não para colecionar formalid
 | `BLOCKED`                 | Impedimento obrigatório — segurança, integridade, permissão, cancelamento ou runtime inutilizável |
 
 Nenhum dos três depende de `audited`: o resultado descreve a **implementação**. O `/spec-pipe` executa `spec-new → spec-implement` e **entrega**; ele não roda `/spec-test` automaticamente. Quando quiser a auditoria rigorosa, rode `/spec-test <n>`: ele é a única autoridade que concede `audited`, e só com conformidade comprovada; quando encontra problemas, preserva `implemented` e grava um relatório que o `/spec-plan` pode consumir.
+
+**Não é obrigatório rodar `/spec-stabilize` em toda spec entregue.** Ele é opcional e seletivo: use em specs críticas ou complexas, com suspeita de defeito, ou antes de uma auditoria ou release importante. Quando usar os dois, estabilize antes de auditar — a estabilização pode alterar código e o `/spec-test` deve avaliar a versão final.
 
 **O pipe não gasta tempo tentando se certificar.** `/spec-pipe` não executa o bundle de qualidade, a suíte direcionada nem os comandos de validação declarados por tarefa: nada é adiado, nada precisa ser recuperado ao encerrar, e o fato registrado é `not-applicable`. Critérios textuais, obrigações não comprovadas e divergência documental entram no relatório como pendências nomeadas e não vetam a entrega nem reabrem tarefa concluída. `/spec-test` mantém a auditoria rigorosa; ele não corrige código nem reabre tarefas, e não executá-lo nunca é apresentado como aprovação.
 
@@ -100,15 +105,28 @@ Baixe o binário na **[página de releases](https://github.com/andrelncampos/dsc
 
 Extraia e execute `./dscode`. O DsCode verifica atualizações automaticamente ao iniciar.
 
+### Linha de comando
+
+| Uso | O que faz |
+| --- | --- |
+| `dscode` | Abre a TUI interativa no diretório atual. |
+| `dscode -p "<texto>"` ou `dscode --prompt "<texto>"` | Abre a TUI com o prompt já preenchido. |
+| `dscode --quickstart` | Abre direto o tour interativo pelo pipeline SDD. |
+| `dscode --audit` | Modo auditoria segura: não executa comandos de shell e não grava arquivos fora de `.dscode`. |
+| `dscode --version` ou `-v` | Mostra versão, Node e plataforma. |
+| `dscode --self-check` | Verifica os assets instalados e os provedores de validação. |
+| `dscode --update` | Verifica atualizações e instala a mais recente. |
+| `dscode --help` ou `-h` | Mostra a ajuda com as flags e os atalhos da TUI. |
+
 ---
 
 ## Primeiro uso
 
 ### 1. Configure sua chave
 
-Rode `dscode` dentro do projeto e use `/model-add`. O wizard testa o modelo e grava a credencial **cifrada** em `.dscode/settings.json` — nunca em texto puro.
+Rode `dscode` dentro do projeto. No primeiro uso, digite `/model` e escolha **Adicionar modelo** na aba **Modelos**; o cadastro segue as opções numeradas (nuvem, OpenRouter ou local), testa o modelo e grava a credencial **cifrada** em `.dscode/settings.json` — nunca em texto puro. Para ajuda a qualquer momento, use `?` (atalhos, comandos e Manual) e `/quickstart` para o tour guiado.
 
-O arquivo é sempre do projeto; não existe camada global:
+Modelos, endpoints e credenciais de LLM vivem sempre no arquivo do projeto; não existe camada global para eles. A única exceção é a configuração do serviço externo de pesquisa (`docs`), que pode ser herdada de `~/.dscode/settings.json` quando o projeto não declara o bloco. Exemplo de configuração do projeto:
 
 ```json
 {
@@ -127,7 +145,7 @@ O arquivo é sempre do projeto; não existe camada global:
 }
 ```
 
-Sem modelo configurado, o DsCode abre normalmente e mostra um aviso persistente guiando para `/model-add`. Chaves ausentes usam o default.
+Sem modelo configurado, o DsCode abre normalmente e mostra um aviso persistente guiando você para `/model` (aba **Modelos**, **Adicionar modelo**).
 
 ### 2. Abra seu projeto e inicie
 
@@ -141,6 +159,8 @@ dscode
 Digite `/quickstart` para um tour. O tour apresenta os comandos e um projeto de exemplo. A conclusão automática das specs depende do comportamento da versão instalada.
 
 Ou execute `dscode --quickstart` para pular direto para o tour.
+
+Para ir além do tour, abra o [Guia de uso](docs/manual/guia.md): ele traz caminhos por objetivo, dicas de uso diário, quando seguir, estabilizar ou auditar, e perguntas frequentes. O [manual completo](docs/manual/README.md) fica disponível dentro da TUI em `?` → **Manual**.
 
 ---
 
@@ -157,21 +177,22 @@ O `settings.json` é **esparso**: só o que você declarar existe; todo o resto 
 | `permissions`              | `allow` / `deny` / `ask` / `defaultMode` por escopo     | `{"deny":["mutate-git-log"]}`         |
 | `trust.tools`              | Aprovação persistente de uma ferramenta                 | `{"bash":{"approved":true}}`          |
 | `trustedReadRoots`         | Lista legada; não controla a leitura local dedicada     | `["/srv/docs"]`                       |
-| `mcpServers`               | Servidores MCP                                          | veja [docs/mcp.md](docs/mcp.md)       |
 | `memory`                   | Retenção e limites do histórico                         | `{"recentTurns":10}`                  |
 | `budget`                   | Alerta de custo diário/mensal (não bloqueia)            | `{"dailyLimit":5}`                    |
-| `sdd.profile`              | Perfil legado; não altera a rota de execução | `"economic"`                          |
+| `sdd.profile`              | Perfil legado; não altera a rota de execução            | `"economic"`                          |
 | `sdd.validationExecution`  | Autoriza validação no host                              | `{"allowTrustedLocalExecution":true}` |
 | `sdd.autonomousCorrection` | Correção autônoma no `/spec-pipe`                       | `true`                                |
 | `cacheMode`                | Consciência de cache de prefixo                         | `"strict"`                            |
 | `terminalTitleTemplate`    | Título do terminal                                      | `"{{cwd}}"`                           |
 | `locale`                   | Idioma da interface                                     | `"pt"`                                |
 
+Servidores MCP ficam em `.dscode/mcp.json` — a chave `mcpServers` no `settings.json` é legada e ignorada (veja [docs/mcp.md](docs/mcp.md)). Permissões por escopo e opções do prompt de confirmação estão em [docs/permission.md](docs/permission.md); a notificação por script ao fim do turno está em [docs/notify.md](docs/notify.md).
+
 Use `/settings` para descobrir todas as chaves públicas: filtro Todas / Personalizadas / Não personalizadas (`Ctrl+F`), detalhe navegável da chave (`Ctrl+D`), valor padrão, configurado, efetivo e origem, restauração ao padrão (`Ctrl+R`) e geração dos arquivos de referência (`Ctrl+G`). A restauração remove a personalização — nunca grava o default. `Ctrl+G` produz `.dscode/settings.schema.json` (autocompletar e validar no editor) e `.dscode/settings.reference.jsonc` (catálogo comentado); nenhum dos dois é lido pelo motor. Veja [docs/configuration.md](docs/configuration.md#411-generated-reference-files).
 
 As ferramentas de leitura local dedicada podem consultar arquivos e diretórios verificados em outros projetos ou volumes locais, sem cadastrar pastas. As permissões independentes continuam em vigor, credenciais dedicadas são bloqueadas e valores sensíveis em configurações são protegidos. A gravação continua confinada à raiz canônica do workspace; shell, snapshots, artefatos, índices e políticas do harness não ganham acesso. `/trusted-roots-add`, `/trusted-roots-list` e `/trusted-roots-remove` continuam administrando a preferência legada sem alterar essas decisões.
 
-Sem um esquema associado à operação, o DsCode usa o modelo e o nível de `/thinking` selecionados, inclusive em todas as etapas do `/spec-pipe`, na compactação e nas chamadas de apoio. Perfis SDD legados não substituem a seleção. Para mudar o nível por etapa, vincule um esquema e configure o nível nele; vincular um esquema sem nível explícito não altera o thinking do modelo que executa a etapa.
+Sem um esquema associado à operação, o DsCode usa o modelo e o nível de thinking selecionado na matriz, inclusive em todas as etapas do `/spec-pipe`, na compactação e nas chamadas de apoio. Perfis SDD legados não substituem a seleção. Para mudar o nível por etapa, vincule um esquema e configure o nível nele; vincular um esquema sem nível explícito não altera o thinking do modelo que executa a etapa.
 
 ### Política de execução
 
@@ -180,7 +201,7 @@ independente**: preços, tarifas e orçamentos são informação para o humano e
 nunca selecionam, limitam, degradam, reordenam ou interrompem uma execução.
 Veja [docs/execution-policy.md](docs/execution-policy.md).
 
-**Referência completa:** [docs/configuration.md](docs/configuration.md) — tipo, default e efeito das 77 chaves, os sub-schemas (`modelInstances`, `modelPricing`, `mcpServers`, `engineEscalation`, `sdd.validationExecution`), precedência e receitas. As chaves menos usadas no dia a dia (flags `openai*`, governança SDD, custo, memória detalhada, MCP) ficam lá, não aqui.
+**Referência completa:** [docs/configuration.md](docs/configuration.md) — tipo, default e efeito das 75 chaves, os sub-schemas (`modelInstances`, `modelPricing`, `engineEscalation`, `sdd.validationExecution`), precedência e receitas. As chaves menos usadas no dia a dia (flags `openai*`, governança SDD, custo, memória detalhada, confiança de MCP) ficam lá, não aqui.
 
 ---
 
@@ -203,24 +224,24 @@ Veja [docs/execution-policy.md](docs/execution-policy.md).
 
 Digite `/` no prompt para ver o menu completo. Aqui estão os que você mais vai usar:
 
-| Comando                                     | Descrição                                                                                               |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `/new`                                      | Nova conversa — zera o contexto                                                                         |
-| `/model`                                    | Trocar entre os modelos disponíveis (DeepSeek, OpenAI, Anthropic, Gemini, GLM, Muse Spark, locais)                  |
-| `/model-add`                                | Cadastrar modelo pelo wizard unificado (testa antes de salvar)                                          |
-| `/quickstart`                               | Tour interativo pelo pipeline SDD                                                                       |
-| `/spec-plan`                                | Planejar novas funcionalidades com specs                                                                |
-| `/spec-pipe <n>`                            | Entrega SDD: new → implement (sem certificação automática)                                              |
-| [`/spec-test`](docs/spec-test.md)           | Auditoria diagnóstica independente de uma spec; concede `audited` só com conformidade comprovada        |
-| [`/spec-stabilize`](docs/spec-stabilize.md) | Revisa a implementação entregue, corrige defeitos reais e reavalia até estabilizar; cada correção fica registrada em `proofs` e é revalidada contra o disco sem nova escrita; **nunca certifica** |
-| `/init`                                     | Criar `AGENTS.md` com instruções para a IA                                                              |
-| `/steering-add`                             | Adicionar regra que a IA segue em todas as sessões                                                      |
-| `/budget`                                   | Ver custo acumulado do projeto por modelo e timezone                                                    |
-| `/context`                                  | Ver tokens, custo e cache da sessão                                                                     |
-| `/docs-search <termo>`                      | Consultar documentação técnica atualizada (Exa/Google)                                                  |
-| `/sdd`                                      | Configurar o pipeline SDD (depth, cascade) sem editar JSON                                              |
+| Comando                                     | Descrição                                                                                                                      |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `/new`                                      | Nova conversa — zera o contexto                                                                                                |
+| `/model`                                    | Trocar entre os modelos disponíveis (DeepSeek, OpenAI, Anthropic, Gemini, GLM, Muse Spark, locais)                             |
+|                                             | Abrir Modelos e Esquemas matriciais (cadastrar primeiro motor quando limpo)                                                    |
+| `/quickstart`                               | Tour interativo pelo pipeline SDD; o guia completo fica em `?` → Manual                                                        |
+| `/spec-plan`                                | Planejar novas funcionalidades com specs                                                                                       |
+| `/spec-pipe <n>`                            | Entrega SDD: new → implement (sem certificação automática)                                                                     |
+| [`/spec-test`](docs/spec-test.md)           | Opcional, sob solicitação: auditoria diagnóstica independente; concede `audited` só com conformidade comprovada                |
+| [`/spec-stabilize`](docs/spec-stabilize.md) | Opcional e seletivo: revisa e corrige a implementação entregue até estabilizar (com `proofs` revalidados); **nunca certifica** |
+| `/init`                                     | Criar `AGENTS.md` com instruções para a IA                                                                                     |
+| `/steering-add`                             | Adicionar regra que a IA segue em todas as sessões                                                                             |
+| `/budget`                                   | Ver custo acumulado do projeto por modelo e timezone                                                                           |
+| `/context`                                  | Ver tokens, custo e cache da sessão                                                                                            |
+| `/docs-search <termo>`                      | Consultar documentação técnica atualizada (Exa)                                                                                |
+| `/sdd`                                      | Configurar o pipeline SDD (depth, cascade) sem editar JSON                                                                     |
 
-> 📋 [Lista completa dos comandos](https://github.com/andrelncampos/dscode-public#todos-os-comandos-slash) — incluindo gestão de modelos, notas, MCP e skills.
+> Digite `/` no prompt para abrir o menu completo de comandos — incluindo gestão de modelos, notas, MCP e skills — e use `/manual` para o manual de utilização.
 
 ---
 
@@ -244,6 +265,23 @@ mode: agent
 model: deepseek-flash
 tools: [read, grep, glob, bash]
 ```
+
+Campos reconhecidos no frontmatter do `SKILL.md`:
+
+| Campo | Obrigatório | Valores | Efeito |
+| --- | --- | --- | --- |
+| `name` | não | texto | Nome exibido; sem ele, vale o nome da pasta. |
+| `description` | não | texto | Resumo mostrado no seletor e usado para carregar a skill por palavras-chave. |
+| `inclusion` | não | `auto` (padrão) ou `manual` | `manual` mantém a skill fora do carregamento automático; ela entra só quando você a seleciona com `/skills`. |
+| `mode` | não | `prompt` (padrão) ou `agent` | `agent` executa a skill como subagente isolado. |
+| `tools` | sim em `mode: agent` | lista | Ferramentas disponíveis ao subagente; lista ausente ou inválida devolve a skill para `prompt`. Ferramenta declarada que não existe no runtime gera erro da skill. |
+| `model` | não | id ou chave de instância | Modelo declarado do subagente; a matriz ativa resolve a instância executora e uma divergência vira diagnóstico. |
+| `thinking` | não | `enabled` ou `disabled` | Preferência de thinking do subagente; divergência é diagnosticada sem rejeitar a execução. |
+| `maxTurns` | não | inteiro positivo | Limite de turnos do subagente (padrão 50). |
+| `timeout` | não | inteiro positivo (ms) | Tempo máximo do subagente (padrão 300000). |
+| `steering` | não | lista de regras de política MCP | Cada regra tem a forma `- MCP: <ação> mcp__<padrão>`, com ação `allow`, `ask` ou `deny`, aplicada enquanto a skill está carregada. |
+
+A pasta da skill pode ter também um `mcp.json` local no mesmo formato de `{ "servers": { ... } }`; esses servidores existem apenas enquanto a skill está em uso (veja [docs/mcp.md](docs/mcp.md)).
 
 ---
 
@@ -295,7 +333,7 @@ node scripts/release-prepare.mjs X.Y.Z   # versão + notas
 npm run release:publish                  # valida o recibo local e publica no repositório público
 ```
 
-O comando exige árvore limpa, `gh` autenticado e recibo PASS do preflight local (Windows x64 + WSL, Node 24). Se o recibo não existir para o SHA de `origin/main`, ele roda o preflight uma vez; depois publica os quatro assets e devolve o link. Detalhes em [docs/RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md).
+O comando exige `gh` autenticado e recibo PASS do preflight local (Windows x64 + WSL, Node 24) para a árvore de `origin/main`; a versão e as notas vêm do próprio commit de `origin/main` (branch atual ou arquivos locais não interferem). Se o recibo não existir para essa árvore, ele roda o preflight uma vez; depois publica os quatro assets e devolve o link. Detalhes em [docs/RELEASE_GUIDE.md](docs/RELEASE_GUIDE.md).
 
 ---
 
