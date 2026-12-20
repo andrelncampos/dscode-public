@@ -105,6 +105,8 @@ Baixe o binário na **[página de releases](https://github.com/andrelncampos/dsc
 
 Extraia e execute `./dscode`. O DsCode verifica atualizações automaticamente ao iniciar.
 
+Para usar um build local de desenvolvimento como comando global independente do checkout, execute `npm run install:local` no repositório. Diagnóstico, recuperação e o fluxo de instalação local estão em [docs/installation.md](docs/installation.md).
+
 ### Linha de comando
 
 | Uso | O que faz |
