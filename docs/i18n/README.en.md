@@ -99,14 +99,16 @@ Normative detail: [AGENTS.md](../../AGENTS.md).
 
 ## Installation
 
-Download the binary from the **[releases page](https://github.com/andrelncampos/dscode-public/releases)**. Requires **[Node.js 24+](https://nodejs.org)**.
+Download the binary from the **[releases page](https://github.com/andrelncampos/dscode-public/releases)**. The official binary is self-contained and **does not require Node.js to be installed**; Node.js 24+ is required only for local builds (`npm run install:local`).
 
 | System        | File                             |
 | ------------- | -------------------------------- |
 | Windows (x64) | `dscode-vX.Y.Z-windows-x64.zip`  |
 | Linux (x64)   | `dscode-vX.Y.Z-linux-x64.tar.gz` |
 
-Extract and run `./dscode`. DsCode checks for updates automatically on startup.
+Extract and run `dscode.exe` (Windows) or `./dscode` (Linux). Confirm the installation with `dscode --version` and `dscode --self-check`. DsCode checks for updates automatically on startup.
+
+For installation details, diagnostics and recovery, see the [Installation guide](../installation_en.md) ([Português](../installation.md)).
 
 ### Command line
 
@@ -254,7 +256,7 @@ DsCode is closed-source software with executable distributions made available un
 - ✅ Benchmarking and publication of results
 - ✅ Modification of distributed artifact, where technically possible
 
-This project derives from [DeepCode (lessweb/deepcode-cli)](https://github.com/lessweb/deepcode-cli), originally licensed under MIT. The original copyright notice is preserved in [LICENSE](../LICENSE) and [NOTICE](../CHANGELOG.md). See [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) for the full list of components and licenses.
+This project derives from [DeepCode (lessweb/deepcode-cli)](https://github.com/lessweb/deepcode-cli), originally licensed under MIT. The original copyright notice is preserved in [LICENSE](../../LICENSE) and [NOTICE](../../NOTICE). See [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) for the full list of components and licenses.
 
 ---
 
@@ -273,6 +275,6 @@ This project derives from [DeepCode (lessweb/deepcode-cli)](https://github.com/l
 <!-- LINK GROUP -->
 
 [github-license-link]: https://github.com/andrelncampos/dscode-public/blob/master/LICENSE
-[github-license-shield]: https://img.shields.io/github/license/andrelncampos/dscode?color=4d6BFE&labelColor=black&style=flat-square
+[github-license-shield]: https://img.shields.io/github/license/andrelncampos/dscode-public?color=4d6BFE&labelColor=black&style=flat-square
 [github-stars-link]: https://github.com/andrelncampos/dscode-public/stargazers
-[github-stars-shield]: https://img.shields.io/github/stars/andrelncampos/dscode?color=yellow&labelColor=black&style=flat-square
+[github-stars-shield]: https://img.shields.io/github/stars/andrelncampos/dscode-public?color=yellow&labelColor=black&style=flat-square

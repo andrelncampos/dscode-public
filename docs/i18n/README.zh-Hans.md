@@ -243,7 +243,7 @@ tools: [read, grep, glob, bash]
 
 DsCode 是闭源软件，其可执行发行版在 MIT 许可证下提供。DsCode 特定修改的源代码不包含在公共发行版中。因此，DsCode 不作为开源软件呈现。
 
-本项目源自 [DeepCode (lessweb/deepcode-cli)](https://github.com/lessweb/deepcode-cli)，最初基于 MIT 许可。原始版权声明保留在 [LICENSE](../LICENSE) 和 [NOTICE](../CHANGELOG.md) 中。完整组件和许可证列表请参阅 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)。
+本项目源自 [DeepCode (lessweb/deepcode-cli)](https://github.com/lessweb/deepcode-cli)，最初基于 MIT 许可。原始版权声明保留在 [LICENSE](../../LICENSE) 和 [NOTICE](../../NOTICE) 中。完整组件和许可证列表请参阅 [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md)。
 
 ---
 
@@ -262,6 +262,6 @@ DsCode 是闭源软件，其可执行发行版在 MIT 许可证下提供。DsCod
 <!-- LINK GROUP -->
 
 [github-license-link]: https://github.com/andrelncampos/dscode-public/blob/master/LICENSE
-[github-license-shield]: https://img.shields.io/github/license/andrelncampos/dscode?color=4d6BFE&labelColor=black&style=flat-square
+[github-license-shield]: https://img.shields.io/github/license/andrelncampos/dscode-public?color=4d6BFE&labelColor=black&style=flat-square
 [github-stars-link]: https://github.com/andrelncampos/dscode-public/stargazers
-[github-stars-shield]: https://img.shields.io/github/stars/andrelncampos/dscode?color=yellow&labelColor=black&style=flat-square
+[github-stars-shield]: https://img.shields.io/github/stars/andrelncampos/dscode-public?color=yellow&labelColor=black&style=flat-square

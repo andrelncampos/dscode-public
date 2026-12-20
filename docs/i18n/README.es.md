@@ -252,7 +252,7 @@ DsCode es software de código fuente cerrado con distribuciones ejecutables disp
 - ✅ Benchmarking y publicación de resultados
 - ✅ Modificación del artefacto distribuido, cuando sea técnicamente posible
 
-Este proyecto deriva de [DeepCode (lessweb/deepcode-cli)](https://github.com/lessweb/deepcode-cli), originalmente bajo licencia MIT. El aviso de copyright original se preserva en [LICENSE](../LICENSE) y [NOTICE](../CHANGELOG.md). Consulte [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) para la lista completa de componentes y licencias.
+Este proyecto deriva de [DeepCode (lessweb/deepcode-cli)](https://github.com/lessweb/deepcode-cli), originalmente bajo licencia MIT. El aviso de copyright original se preserva en [LICENSE](../../LICENSE) y [NOTICE](../../NOTICE). Consulte [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) para la lista completa de componentes y licencias.
 
 ---
 
@@ -271,6 +271,6 @@ Este proyecto deriva de [DeepCode (lessweb/deepcode-cli)](https://github.com/les
 <!-- LINK GROUP -->
 
 [github-license-link]: https://github.com/andrelncampos/dscode-public/blob/master/LICENSE
-[github-license-shield]: https://img.shields.io/github/license/andrelncampos/dscode?color=4d6BFE&labelColor=black&style=flat-square
+[github-license-shield]: https://img.shields.io/github/license/andrelncampos/dscode-public?color=4d6BFE&labelColor=black&style=flat-square
 [github-stars-link]: https://github.com/andrelncampos/dscode-public/stargazers
-[github-stars-shield]: https://img.shields.io/github/stars/andrelncampos/dscode?color=yellow&labelColor=black&style=flat-square
+[github-stars-shield]: https://img.shields.io/github/stars/andrelncampos/dscode-public?color=yellow&labelColor=black&style=flat-square

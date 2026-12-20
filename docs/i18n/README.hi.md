@@ -243,7 +243,7 @@ tools: [read, grep, glob, bash]
 
 DsCode एक बंद-स्रोत सॉफ़्टवेयर है जिसकी एक्जीक्यूटेबल वितरण MIT लाइसेंस के तहत उपलब्ध हैं। DsCode के विशिष्ट संशोधनों का स्रोत कोड सार्वजनिक वितरण का हिस्सा नहीं है। इस कारण DsCode को ओपन सोर्स सॉफ़्टवेयर के रूप में प्रस्तुत नहीं किया जाता।
 
-यह प्रोजेक्ट [DeepCode (lessweb/deepcode-cli)](https://github.com/lessweb/deepcode-cli) से व्युत्पन्न है, जो मूल रूप से MIT लाइसेंस के तहत है। मूल कॉपीराइट नोटिस [LICENSE](../LICENSE) और [NOTICE](../CHANGELOG.md) में संरक्षित है। घटकों और लाइसेंस की पूरी सूची के लिए [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) देखें।
+यह प्रोजेक्ट [DeepCode (lessweb/deepcode-cli)](https://github.com/lessweb/deepcode-cli) से व्युत्पन्न है, जो मूल रूप से MIT लाइसेंस के तहत है। मूल कॉपीराइट नोटिस [LICENSE](../../LICENSE) और [NOTICE](../../NOTICE) में संरक्षित है। घटकों और लाइसेंस की पूरी सूची के लिए [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) देखें।
 
 ---
 
@@ -262,6 +262,6 @@ DsCode एक बंद-स्रोत सॉफ़्टवेयर है �
 <!-- LINK GROUP -->
 
 [github-license-link]: https://github.com/andrelncampos/dscode-public/blob/master/LICENSE
-[github-license-shield]: https://img.shields.io/github/license/andrelncampos/dscode?color=4d6BFE&labelColor=black&style=flat-square
+[github-license-shield]: https://img.shields.io/github/license/andrelncampos/dscode-public?color=4d6BFE&labelColor=black&style=flat-square
 [github-stars-link]: https://github.com/andrelncampos/dscode-public/stargazers
-[github-stars-shield]: https://img.shields.io/github/stars/andrelncampos/dscode?color=yellow&labelColor=black&style=flat-square
+[github-stars-shield]: https://img.shields.io/github/stars/andrelncampos/dscode-public?color=yellow&labelColor=black&style=flat-square
