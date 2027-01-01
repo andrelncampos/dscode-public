@@ -52,7 +52,7 @@ mesma grafia nas duas edições do manual.
 | **Sessão** | Execução corrente do DsCode na TUI. | `/status` |
 | **Snapshot** | Cópia de estado usada para desfazer e contabilizada no status compacto. | `/status`, `/undo` |
 | **Spec** | Unidade de trabalho dirigida por documentos, identificada por número e nome, com requisitos, design e tarefas. Seu estado é lido do roadmap. | `management/specs/<número>-<nome>/`, `management/roadmap.md` |
-| **Stash** | Rascunho do prompt guardado por `/stash-save`, que libera o campo. | `/stash-save`, `/stash-list` |
+| **Stash** | Rascunho do prompt guardado ao terminar o texto com `/stash-save`, que libera o campo. | `/stash-save`, `/stash-list` |
 | **Tarefa (task)** | Menor unidade executável declarada em `task.md`, com os arquivos e as validações que ela própria declara. | `management/specs/<número>-<nome>/task.md` |
 | **Transcript** | Registro visível da conversa na TUI, onde os comandos publicam os resultados. | Janela do DsCode |
 | **Turno** | Uma mensagem do usuário e a resposta correspondente, com as chamadas de ferramenta associadas. | `/turns`, `/context` |

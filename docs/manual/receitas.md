@@ -65,7 +65,7 @@ memória do projeto.
 **Passos:**
 
 1. `/status` — **resultado:** o status compacto de sessões, snapshots, índice, LLM, MCP e configurações é exibido.
-2. `/stash-save` — **resultado:** o rascunho atual do prompt é guardado e o campo é liberado. Pule este passo se o campo estiver vazio.
+2. Termine o texto que está no campo com `/stash-save` — **resultado:** o rascunho atual do prompt é guardado e o campo é liberado. Pule este passo se o campo estiver vazio.
 3. `/resume` — **resultado:** o seletor de conversas anteriores é exibido e a conversa escolhida passa a ser a ativa.
 4. `/continue` — **resultado:** a conversa ativa é retomada; quando não há uma, o seletor de conversas anteriores é exibido.
 5. `/context` — **resultado:** tokens, janela, cache, mensagens e custo do contexto atual são exibidos.

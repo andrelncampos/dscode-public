@@ -68,6 +68,17 @@ When a tool call involves multiple permission scopes, the decision follows this 
 3. If all scopes are in `allow` → **Auto-allow**
 4. Otherwise → use `defaultMode`
 
+**Shell commands carry every shell scope.** A command can read, write, delete,
+use Git and reach the network, so its declared side effects are never trusted.
+Denying any one of `read-in-cwd`, `write-in-cwd`, `delete-in-cwd`,
+`query-git-log`, `mutate-git-log` or `network` therefore blocks **every** shell
+command, not only the ones that use that scope. Use `ask` to confirm instead of
+blocking.
+
+**SDD stages cannot ask.** When the shell still needs an answer, DsCode asks once
+**before** `/spec-pipe` or a stage command starts. "Allow once" covers only that
+run; denying it means the run does not start. An explicit `deny` is never asked.
+
 ### Example: Relaxed Mode (default)
 
 ```json
@@ -138,6 +149,6 @@ The guard inspects the CALL, never the repository:
   editor, another process.
 
 A refusal never writes the file, so `.dscode/settings.json` stays
-byte-identical. `.gitignore` excludes `.dscode/` by default, so a checkout can
+byte-identical. `.dscode/.gitignore` excludes the folder by default, so a checkout can
 only materialize the file when a user force-added it — that user's own
 committed configuration, not a model grant.

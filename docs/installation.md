@@ -8,10 +8,33 @@ desenvolvimento**.
 
 ## 1. Instalação operacional (canal público)
 
-Baixe o binário na [página de releases](https://github.com/andrelncampos/dscode-public/releases)
-(`dscode-vX.Y.Z-windows-x64.zip` ou `dscode-vX.Y.Z-linux-x64.tar.gz`), extraia e
-execute `dscode.exe` (Windows) ou `./dscode` (Linux). Esse é o canal público
-preferencial e **não exige Node.js instalado**: o binário é autocontido.
+Rode um destes comandos, no PowerShell (Windows) ou no terminal (Linux). Não é
+preciso ser administrador nem ter o Node.js: o binário é autocontido.
+
+```powershell
+irm https://raw.githubusercontent.com/andrelncampos/dscode-public/master/install.ps1 | iex
+```
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/andrelncampos/dscode-public/master/install.sh | sh
+```
+
+O script baixa a versão mais recente, confere o SHA-256 com o `checksums.txt`,
+extrai em `%LOCALAPPDATA%\Programs\dscode` (Windows) ou `~/.local/share/dscode`
+(Linux) e roda `dscode --install`.
+
+**À mão:** baixe o pacote na [página de releases](https://github.com/andrelncampos/dscode-public/releases)
+(`dscode-vX.Y.Z-windows-x64.zip` ou `dscode-vX.Y.Z-linux-x64.tar.gz`), extraia em
+uma pasta definitiva, abra um terminal nela e rode `.\dscode --install` (Windows)
+ou `./dscode --install` (Linux).
+
+**O que o `--install` altera:** no Windows, acrescenta a pasta do programa ao
+`PATH` do seu usuário e preserva as outras entradas. No Linux, cria
+`~/.local/bin/dscode` e, se essa pasta não estiver no `PATH`, acrescenta uma linha
+identificada em `~/.profile`, `~/.bashrc` e `~/.zshrc`, quando existirem. Pode ser
+repetido. `dscode --uninstall` desfaz só isso; os arquivos ficam na pasta.
+
+Terminais e o Claude Code que já estavam abertos precisam ser reabertos.
 
 Para confirmar a instalação:
 

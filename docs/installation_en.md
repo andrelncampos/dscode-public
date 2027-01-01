@@ -8,11 +8,33 @@ checkout**.
 
 ## 1. Operational installation (public channel)
 
-Download the binary from the [releases page](https://github.com/andrelncampos/dscode-public/releases)
-(`dscode-vX.Y.Z-windows-x64.zip` or `dscode-vX.Y.Z-linux-x64.tar.gz`), extract it
-and run `dscode.exe` (Windows) or `./dscode` (Linux). This is the preferred
-public channel and it **does not require Node.js to be installed**: the binary
-is self-contained.
+Run one of these commands, in PowerShell (Windows) or in the terminal (Linux). It
+needs neither administrator rights nor Node.js: the binary is self-contained.
+
+```powershell
+irm https://raw.githubusercontent.com/andrelncampos/dscode-public/master/install.ps1 | iex
+```
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/andrelncampos/dscode-public/master/install.sh | sh
+```
+
+The script downloads the latest version, checks its SHA-256 against
+`checksums.txt`, extracts it to `%LOCALAPPDATA%\Programs\dscode` (Windows) or
+`~/.local/share/dscode` (Linux) and runs `dscode --install`.
+
+**By hand:** download the package from the [releases page](https://github.com/andrelncampos/dscode-public/releases)
+(`dscode-vX.Y.Z-windows-x64.zip` or `dscode-vX.Y.Z-linux-x64.tar.gz`), extract it to
+a permanent folder, open a terminal there and run `.\dscode --install` (Windows) or
+`./dscode --install` (Linux).
+
+**What `--install` changes:** on Windows, it adds the program folder to your user
+`PATH` and keeps the other entries. On Linux, it creates `~/.local/bin/dscode` and,
+if that folder is not in the `PATH`, adds one identified line to `~/.profile`,
+`~/.bashrc` and `~/.zshrc`, when they exist. It can be repeated.
+`dscode --uninstall` undoes only this; the files stay in the folder.
+
+Terminals and Claude Code windows that were already open must be reopened.
 
 To confirm the installation:
 

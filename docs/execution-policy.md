@@ -57,16 +57,20 @@ segunda eleição operacional nem uma recomendação econômica paralela.
 **Exceção de escopo restrito (ADR-054).** O proprietário autoriza critérios
 econômicos em exatamente três pontos: a eleição do `/endpoint-choice`, o
 planejamento da validação (quais candidatos o `/endpoint-measure` valida) e a
-aplicação do vencedor pelo `/openrouter-adjust`. A eleição minimiza o **custo
-efetivo projetado** sujeito a identidade provada, elegibilidade comprovada,
-desempenho oficial válido, disponibilidade, validação funcional no protocolo
-real e limites operacionais calculados sobre o universo elegível (throughput
-oficial a partir de 70% da mediana, latência oficial até 150% da mediana e
-disponibilidade 24h de pelo menos 99%). Não há soma ponderada de dólares,
-milissegundos e tokens por segundo, e preço nunca compensa endpoint
-incompatível, resposta inválida ou desempenho inadequado. Fora desses três
-pontos a regra do ADR-047 permanece integral: nenhum outro caminho operacional
-usa preço para selecionar, limitar, degradar, reordenar ou interromper.
+aplicação do vencedor pelo `/openrouter-adjust`. A eleição maximiza a
+**pontuação de custo-benefício** (média geométrica ponderada com referências
+fixas de 0,01 USD por milhão de tokens de entrada, 100 tok/s e 1 s; só o perfil
+nomeado de pesos varia: `balanced` — padrão — custo 60%, velocidade 35%,
+latência 5%; `power` custo 35%, velocidade 55%, latência 10%; `economic` custo
+80%, velocidade 19%, latência 1%) sujeita a identidade provada, elegibilidade
+comprovada, desempenho oficial válido, disponibilidade, validação funcional no
+protocolo real e limites operacionais calculados sobre o universo elegível
+(throughput oficial a partir de 70% da mediana e disponibilidade 24h de pelo
+menos 99%; a latência oficial não é eliminatória, apenas ponderada pelo perfil
+ativo e usada nos desempates). A pontuação nunca compensa endpoint incompatível, resposta
+inválida ou desempenho inadequado, e não se aplica fora desses três pontos. Fora deles a regra do ADR-047 permanece
+integral: nenhum outro caminho operacional usa preço para selecionar, limitar,
+degradar, reordenar ou interromper.
 
 A medição (`/endpoint-measure`) usa os fatos oficiais do OpenRouter como fonte
 principal de desempenho e executa validação funcional limitada: os três melhores
@@ -197,83 +201,121 @@ leitura antes de qualquer edição. Admissão e recusa pertencem às regras reai
 executor (permissões, cancelamento, escopo, falha de execução) e à detecção de
 repetição efetiva (ADR-048).
 
-Compactação é técnica. A decisão automática tem exatamente três gatilhos, nesta
+Compactação é técnica. A decisão usa uma única autoridade de medição por
+sessão, revisão e rota: $L$ é a janela total efetiva (limite observado do
+provider prevalece quando mais restritivo); $I$ é o teto seguro de entrada
+(`allowedInputTokens`, mínimo entre o limite real de entrada, quando declarado,
+e $L$ menos as reservas efetivas de saída, reasoning conforme o protocolo,
+schemas de ferramentas medidas e margem de segurança); o limiar é
+$T = \min(\lfloor 0{,}85L \rfloor, 250\,000, I)$ sem razão explícita e
+$T = \min(\lfloor 0{,}85L \rfloor, \text{razão explícita} \times L, I)$ com ela; o
+alvo pós-compactação é $A = \min(\lfloor 0{,}8T \rfloor, I)$, ou 150 000 quando
+o teto de 250 000 é o limite que valeu (limitado ao piso
+irredutível comprovado). Os três gatilhos automáticos continuam nesta
 precedência:
 
-1. **pressão técnica** — a próxima requisição não cabe no orçamento seguro da
-   janela efetiva, calculado por `evaluateBudget` (a mesma autoridade do budget
-   guard). O limite observado do provider prevalece quando mais restritivo; a
-   reserva inclui saída, reasoning, schema de ferramentas e margem de segurança;
-2. **limiar explícito** do usuário (`compactionThresholdRatio`, 0,20–0,80),
-   quando inferior ao limite preventivo;
-3. **limite preventivo de 85%** da janela efetiva, nunca acima do orçamento
-   seguro de entrada.
+1. **pressão técnica** — a requisição preparada não cabe em $I$;
+2. **limiar explícito** do usuário (`compactionThresholdRatio`, 0,20–0,80);
+3. **limite preventivo**: 85% da janela efetiva ou 250 000 tokens, o que for
+   menor, nunca acima de $I$. A razão explícita substitui o teto de 250 000.
 
-**Entre rodadas de ferramentas.** Um turno longo pode cruzar o limiar explícito
-do usuário depois que o executor persistiu todos os resultados de um lote e
-antes de a próxima requisição ser preparada. Essa fronteira consome o **mesmo
-diagnóstico** do guardião por requisição: mensagens realmente reproduzidas,
-schemas de ferramentas medidos, reservas efetivas de saída e reasoning, limite
-observado e margem de segurança. O limiar explícito é o **mínimo** entre a razão
-da instância aplicada à janela efetiva e a entrada segura desse diagnóstico. A
-pressão técnica mantém a precedência: quando a requisição não cabe, a fronteira
-não decide e o guardião existente compacta. O limite preventivo de 85% mantém os
-seus checkpoints. A tentativa antecipada:
+Uma redução parcial útil é progresso sob **qualquer** razão, inclusive a
+explícita: após cada commit a projeção é refeita e a coordenação continua
+enquanto a entrada estimada estiver em $T$ ou acima e existirem unidades
+elegíveis, até o alvo $A$ ou até um limite derivado do volume a reduzir. Não há
+contagem fixa de tentativas; a mesma revisão/rota/recorte não é repetida e,
+abaixo de $T$, o prefixo não é reescrito. O teto da episódio é derivado do
+volume, da capacidade real do compactador e fica limitado por uma trava de
+segurança documentada. Razão explícita não veta redução parcial; preço, taxa de
+cache, contagem de mensagens ou de chamadas de ferramenta nunca decidem
+compactação.
 
-- exige faixa elegível e uma projeção que realmente reduza o contexto para
-  abaixo do limite explícito; caso contrário, o caminho normal prossegue;
-- usa a faixa efetivamente elegível DEPOIS da proteção do pedido ativo, do
-  ajuste para lotes completos e do preflight de tamanho do sumarizador;
-- projeta a próxima requisição com a mesma projeção de replay do guardião:
-  blocos de sistema e de memória persistidos, pedido ativo com suas metas e
-  expansões, cauda, pares chamada/resultado e schemas da requisição entram uma
-  vez; o resumo estimado é somado. Projeção resultante ≥ limiar → nenhuma
-  chamada antecipada; o motivo é registrado e o caminho normal prossegue;
-- preserva a solicitação humana ativa (conteúdo, ID, papel, expansão e metadados
-  SDD) e nunca a compacta; se a faixa colidir com ela, seleciona o lado elegível
-  maior e mantém os resultados mais recentes;
-- preserva IDs, ordem das chamadas/resultados, marcadores e evidências duráveis,
-  e nunca divide um lote de ferramentas;
-- ocorre no máximo uma vez por candidato (revisão do histórico + faixa
-  elegível); um novo lote é um novo candidato;
-- é serializada com todas as demais compactações da sessão; o diagnóstico é
-  recalculado sobre a revisão de histórico que a decisão serializada persiste;
-- funciona com cache ligado e desligado usando a mesma projeção (o ramo sem
-  cache recebe a projeção da requisição, nunca uma base zero);
-- relê o histórico compactado e reprojeta a requisição e o diagnóstico antes do
-  envio; antes e depois medem os mesmos componentes; o cache epoch segue a
-  derivação existente.
+**Resultados antigos antes do resumo.** Ao atingir $T$, a sessão primeiro troca
+resultados antigos de ferramentas de leitura (arquivos, buscas e páginas web) por
+uma referência curta, todos no mesmo commit. O último lote nunca entra, porque o
+modelo ainda não o viu. Se só isso alcançar $A$, não há chamada de resumo; se não
+alcançar, nada é trocado e o resumo normal segue sobre o histórico íntegro. O
+conteúdo original continua no registro da sessão (ADR-064).
 
-Sem razão explícita, essa fronteira não faz nada. Ela nunca usa preço, taxa de
-acerto de cache ou contagem de mensagens.
+**Planejamento por unidades.** O planejador mede unidades indivisíveis de
+replay com a mesma projeção do guardião: pedido humano ativo, instruções
+protegidas, marcadores estruturais, lotes completos `assistant + tool results`
+(pareados pela autoridade do conversor), respostas, resumos e mensagens não
+reproduzíveis. Ferramenta isolada nunca é estimada como se a chamada não
+existisse; o requisito mínimo de cinco mensagens não existe — uma única mensagem
+antiga grande já é candidata. Resumos ativos participam da consolidação e são
+excluídos do replay no mesmo commit; histórico antes de um resumo não fica
+eternamente inelegível. O planejador prioriza a maior redução útil, preserva a
+cauda de trabalho recente enquanto o resultado permanece abaixo do teto técnico
+e só a inclui quando ela própria ocupa a janela. Nunca compacta o pedido humano
+ativo, lote pendente, autorização em aberto, stream parcial ou mensagem
+incompleta/não reproduzível.
 
-A pressão técnica é calculada sobre a **requisição preparada**, não sobre o
-contador `activeTokens` persistido — que continua apenas como diagnóstico. O
-guardião projeta as mensagens efetivamente reproduzidas:
+**Capacidade efetiva e compactação progressiva.** O modelo de compactação vem da
+operação `compaction` autorizada na matriz e de suas capacidades hidratadas; a
+ausência/revogação da rota mantém os originais e não autoriza usar o owner por
+improviso. Cada chamada ao sumarizador recebe explicitamente o teto de saída
+(`maxTokens`) e um orçamento de entrada derivado da janela real do
+compactador; o limite de 40% é orçamento por chamada, não veto ao recorte. Se a
+história selecionada não cabe em uma chamada, sua representação é dividida em
+fragmentos com referência ao original, sumarizada e agregada hierarquicamente;
+lotes continuam atômicos no replay, só a representação é fatiada. Rejeição de
+contexto do próprio compactador reduz o recorte e tenta de novo; o commit só
+ocorre depois de representação completa e validada. O prompt do sumarizador
+inclui o texto materializado das expansões, segmentos SDD, IDs originais,
+efeitos confirmados, erros pendentes e orçamento de saída; nunca inclui
+credenciais, reasoning privado, assinaturas ou blocos opacos de continuação.
 
-- expansão persistida + `sddContextPack` + `sddStageFeedback`, somados uma única
-  vez; o comando curto não substitui a expansão;
-- resultados de ferramentas **apenas quando pareados** com a chamada
-  correspondente pela mesma autoridade do conversor; resultados órfãos não
-  consomem orçamento;
-- compactadas e `nonReplayable` excluídas;
-- comandos legados com corpo renderizado dinamicamente declarados como
-  `unmeasuredRenderMessages`: a parte conhecida é contada e a incerteza do
-  template é registrada, nunca fingida. Comandos novos (`/init`, `/quickstart`,
-  `/spec-plan`, `/spec-status`, `/spec-stabilize` e SDD interativo) são
-  materializados UMA vez na criação da mensagem, com os mesmos renderizadores do
-  conversor; o texto persistido é o que fundamenta orçamento, payload e
-  histórico.
+**Resumo, validação e transação.** O resumo só é aceito com término provado,
+conteúdo não vazio e redução efetiva positiva calculada com o resumo REAL pela
+mesma projeção do owner; resumo vazio, truncado, inválido, igual ou maior que o
+trecho não autoriza descarte. A transação do `SessionStore` verifica IDs,
+ordem, digests do trecho e dos fatos protegidos, digest da história completa e
+contagem de linhas, insere/substitui o resumo e marca os originais e resumos
+consolidados no mesmo commit; cancelamento ou divergência preservam o histórico
+anterior intacto. O mesmo commit invalida, sem apagar, envelopes de continuação
+(OpenAI/Responses, DeepSeek/Meta e Anthropic) de turnos retidos, para que a
+cadeia antiga não reintroduza a história arquivada. Resultados distinguem
+abaixo-do-limiar, redução-parcial, alvo-atingido, piso-irredutível,
+sem-candidato, falha-compactor, divergência e cancelamento.
 
-O tamanho real dos schemas de ferramentas, a reserva de saída efetiva e a reserva
-de reasoning declarada entram na mesma conta. O piso fixo de 2.000 tokens para
-ferramentas só é usado quando o conjunto real não pode ser medido; nunca é somado
-duas vezes. O `agentOutputBudget` e a fração de 50% são a **política padrão**;
-quando há `maxTokens` explícito, a reserva representa a saída efetivamente
-permitida até o `maxOutput` real. Se entrada + saída solicitada não couber, o
-guardião reporta pressão real e não reduz silenciosamente a saída. O checkpoint
-continua antecipado; antes do I/O o guardião reavalia e compacta uma única vez
-pelo caminho existente.
+**Recuperação de saturação.** Rejeição de contexto confirmada por código/campo
+estruturado do provider, limite total/entrada declarado ou razão de término
+específica (`model_context_window_exceeded` e equivalentes) é classificada
+fora de `max_tokens`, quota, schema, rate limit ou autenticação. Antes do retry
+genérico, a sessão compacta na MESMA rota e reenvia uma requisição
+demonstravelmente menor, sem reexecutar ferramentas. Limites aprendidos são
+escopados por modelo/instância/provider/protocolo/endpoint (sem segredo) e não
+contaminam outras rotas; quando o provider não informa número, a rejeição prova
+que a projeção falhou e uma calibração conservadora limitada por sessão+rota
+reduz a próxima tentativa sem fabricar limite observado. Requisição que não
+cabe nunca é enviada; um piso irredutível (pedido ativo, instruções e schemas
+maiores que $I$) para de forma recuperável, preserva o trabalho e informa como
+reduzir a entrada ou configurar o compactador — nunca recomenda `/clear` como
+tratamento normal. Compactação nativa suportada pelo protocolo continua sendo
+usada apenas com prova de redução efetiva e nunca é transmitida a outro
+provider; o histórico local compactado não é reenviado por cadeia opaca.
+
+**UX e observabilidade.** Uma única fotografia por sessão/revisão/rota alimenta
+TUI e `/context`: janela efetiva, entrada efetiva estimada ou medida, percentual
+sem clamp, teto seguro, reservas, margem, limiar, alvo, cobertura, antes/depois
+e estado da última compactação. A TUI mostra uma linha simples (com `~` quando
+é projeção local) e sinaliza ação quando necessária; o detalhe fica em
+`/context`. Ao iniciar, há feedback discreto "Compactando contexto para
+continuar…"; ao concluir, uma indicação de redução e continuação automática. Os
+logs estruturam sessão/execução/requisição, propósito, limites/proveniência,
+seleção, fragmento/recorte, capacidade do compactador, antes/depois, progresso,
+resultado e classificação de erro, sem prompts nem segredos.
+
+**Limitações declaradas.** A projeção local é rápida (0,3 token/caractere não CJK, 0,6 CJK) e registra
+como fatos diagnósticos as partes multimodais não textuais e os renders legados
+não medidos, sem converter bytes em tokens por proporção arbitrária; ela não é
+uma garantia de tokenização exata de todo provider. Limites observados e calibração são por
+rota; mudar rota/configuração invalida o fato antigo. Provider sem API de
+contagem autorizada não é chamado apenas para medir; usage real da mesma rota
+serve como calibração diagnóstica, jamais como margem reduzida por uma amostra.
+Homologação em provider real com sessão longa e compactação efetiva é um passo
+separado e deve ser registrada como tal quando não executada.
 
 Conteúdo multimodal é declarado, não inventado: partes de texto em
 `contentParams` são contadas; imagens e outras partes não textuais entram como

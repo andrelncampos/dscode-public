@@ -1,9 +1,10 @@
 <!-- FIRST-ONLY / AGENT-FIRST. Canonical repository operating contract.
      This file is the single source of agent policy for DsCode itself AND the
      canonical baseline for every project DsCode runs in. DsCode always loads
-     the universal part (everything outside the marked block) together with the
-     project's AGENTS.md; the marked block never loads into a project. The
-     project file is a local overlay, never a copy of this file. -->
+     the universal part (everything outside the DsCode-only block) together with
+     the project's AGENTS.md. The SDD-only block loads only in a project that
+     uses SDD (it has management/roadmap.md). The project file is a local
+     overlay, never a copy of this file. -->
 
 # Agent Contract — SDD v21
 
@@ -28,6 +29,7 @@ Scope: this block applies only to the DsCode repository. `/spec-init` removes it
 - (AI-ONLY) CANONICAL RUNNER IDENTITY: any change to a file listed in `CANONICAL_TEST_RUNNER_FILES` — a comment or a formatting change counts — changes `CANONICAL_TEST_RUNNER_IDENTITY`. After the pertinent directed validation, regenerate it with `npm run test:identity:update`; never edit the digest by hand, and never let the build, the certification flow or the runtime regenerate it automatically. `npm run bundle` deliberately fails while the constant is stale.
 - (AI-ONLY) Assume Husky runs the full validation suite on push. The universal deny rule for `--no-verify` is defined in Validation budget.
 - (AI-ONLY) DsCode is stack agnostic and language agnostic. Runs well with all stacks, programming languages, and human languages. Constraint: no implementation decision may assume a specific project stack, programming language, or human language unless the spec explicitly scopes to it.
+- (AI-ONLY) MODEL-FAMILY ARCHITECTURE (ADR-059, ADR-060, V278) — fundamental premise: LLM support is organized as FAMILY → MODEL (family → line → version). Family facts live in that family's own authority (`src/common/*-family-definition.ts`); model facts (wire vocabulary, sampling, parser contract, reasoning/replay policy, context, modalities and deployment contract) live in that model's own declaration/module (`local-vllm-<family>-specializations.ts` for local vLLM). A shared registry only aggregates and resolves identity; it owns no model fact. Adding or evolving one model MUST NOT change another family's or another model's wire vocabulary, sampling, parser contract, reasoning policy, replay policy or behavior, and MUST be verifiable in isolation. Cross-family code is limited to model-agnostic contracts and composition; a model-specific branch outside its owning family module is a defect.
 - (AI-ONLY) The writer and verifier of a domain artifact MUST use compatible source interpretations. Final pass/fail requires deterministic evidence; the LLM can choose implementation and repair actions.
 - (AI-ONLY) SDD uses one durable work authority across technical sessions. Handoffs are receipts, not competing state authorities. Hashes are integrity/diagnostic aids, never permission to implement safely.
 - (AI-ONLY) One authorized implementation controller must implement, validate, repair, and record completed tasks. Do not maintain a separate code-writing fallback that cannot legally finish work.
@@ -42,6 +44,20 @@ Scope: this block applies only to the DsCode repository. `/spec-init` removes it
 - (AI-ONLY) TOOL-CALL POLICY: tool calls are counted for observability, never as a budget. No model family has a local tool-call ceiling (ADR-048): an authorised tool executes regardless of how many calls came before it, `UpdatePlan` and `stabilize-cycle` may reconcile and persist whenever the invocation has authority, and an investigation may run many read-only rounds before any edit. Admission and refusal belong to the executor's real rules (permissions, cancellation, scope, execution failure) and to effective repetition detection.
 - (AI-ONLY) USER COMMUNICATION POLICY: runtime facts, technical diagnostics and user-facing presentation are separate responsibilities. Preserve complete sanitized technical diagnostics for logging, recovery and auditing. Human-facing operational notifications MUST use the canonical presentation authority (`src/ui/core/user-notices.ts`), producing concise, truthful, localized and actionable messages. Do NOT expose raw technical diagnostics in the default TUI presentation when a safe human-facing projection is available; technical details MUST remain accessible on demand through the existing diagnostic mechanisms (`/report session active`, `.dscode/logs/`). Presentation MUST NOT alter operational semantics, recovery decisions, model context, tool contracts, security policy or persisted execution facts. Do NOT introduce LLM calls, network requests or new operational gates merely to format user-facing messages.
 - (AI-ONLY) OPERATIONAL SUFFICIENCY, SEVERITY AND CLOSURE: the universal section "Operational sufficiency, evidence and closure" applies to DsCode itself and to every project. In the `/spec-stabilize` ledger the existing severity vocabulary maps to the universal scale (`critical` = P0, `major` = P1, `minor` = P2): open `critical`/`major` findings block convergence, open `minor` findings stay visible as recorded pendings without blocking it, `preexisting-unrelated` stays informative and P3 optional improvements are not findings. `/spec-test` keeps its strict certification criteria and the P-scale never substitutes for them; `/spec-pipe` and `/spec-implement` gain no gate, state or extra step.
+
+- (AI-ONLY) MODEL FAMILY AND REVISION ISOLATION (ADR-059, ADR-060, V278):
+  1. Famílias possuem autoridades independentes (`src/common/*-family-definition.ts`).
+  2. Linhas reutilizam capacidades comprovadamente compartilhadas.
+  3. Modelos e revisões possuem identidade comportamental independente (ex.: Flash base, 1017 e 1214); o alias direto `deepseek-flash` registra a relação com o 1214 sem converter o slug explicitamente selecionado de outra revisão.
+  4. Uma mudança específica de modelo ou revisão não pode modificar implicitamente outros modelos.
+  5. Providers, protocolos, endpoints, contas, checkpoints e implantações são dimensões independentes; implantação local não é família cognitiva e checkpoint não implica runtime compatível.
+  6. O runtime consome capacidades e estratégias resolvidas (reasoning, replay, deferred tool loading, multimodal, idempotência, cache), nunca substrings de nome nem o nome do provider como autorização.
+  7. Registros compartilhados agregam declarações; políticas concretas de modelos vivem em módulos proprietários (ex.: `src/providers/openrouter-<family>-specializations.ts`).
+  8. Aliases e nomes aproximados não autorizam capacidades não comprovadas; detecção aproximada de família serve apenas descoberta e compatibilidade genérica.
+  9. Implementar novos modelos prioritariamente mediante reutilização e especialização das autoridades existentes.
+  10. Extrair o máximo das capacidades técnicas e do cache de cada combinação efetiva de modelo, provider, protocolo e endpoint, sem tráfego artificial de prewarm.
+  11. Não sacrificar correção, integridade, segurança ou continuidade para melhorar cache.
+  12. Distinguir suporte documentado, capacidade declarada, validação simulada e homologação real; estado implementado ≠ validado ≠ homologado.
 
 <!-- END DsCode-only -->
 
@@ -103,9 +119,7 @@ Every agent MUST obey the six principles below. The goal is an SDD flow that is 
 
 ## Communication to user
 
-- Every communication from DsCode to the user MUST be simple to understand, objective, and summarized.
-- It MUST be short, clear, and MUST NOT confuse the user.
-- Do not speak more than necessary: omit filler, repetition, and internal reasoning.
+- Every communication from DsCode to the user MUST be simple, objective, short and clear: omit filler, repetition, and internal reasoning.
 
 ## Durable memory (AI-ONLY)
 
@@ -131,22 +145,21 @@ Every agent MUST obey the six principles below. The goal is an SDD flow that is 
 
 ## Operational sufficiency, evidence and closure
 
-- Quality goal: deliver software that is correct, secure, reliable, usable and complete enough for its purpose, with quality proportional to the established requirements and risk. The pursuit of perfection without a concrete, demonstrable benefit is not an implementation, audit or stabilization objective. Additional improvement opportunities, alternative ways to write correct code and more sophisticated architectures are not evidence of a defect and do not make a delivery incomplete.
+- Quality goal: deliver software that is correct, secure, reliable, usable and complete enough for its purpose, proportional to requirements and risk. Pursuing perfection without a concrete benefit is not an objective of implementation, audit or stabilization; an improvement opportunity, an alternative way to write correct code or a more elegant architecture is not evidence of a defect.
 - Operational sufficiency NEVER authorizes omitting explicit requirements, ignoring security or integrity, hiding known failures, reporting unexecuted checks as passed, accepting data corruption, weakening acceptance criteria, reclassifying serious problems as minor or ignoring concrete regression risk.
-- Severity of a finding — applied to audit and engineering stabilization, reusing the existing severity vocabulary when one exists (`critical` = P0, `major` = P1, `minor` = P2, P3 = optional improvement, not a finding):
-  - **P0 — critical:** concrete risk of severe compromise of security, integrity or operational continuity (data/code loss or corruption, credential exposure, isolation or confinement violation, unauthorized execution, persistent-state corruption, proven severe vulnerability). Fix with objective evidence and validation; record explicitly when it cannot be fixed; respect every existing safety rule.
-  - **P1 — grave:** relevant functional defect that materially prevents or compromises the objective (main functionality does not work, implementation not wired into the real flow, essential requirement unmet, relevant regression, broken recovery, public-contract incompatibility, performance or interface that blocks a normal journey). Fix with proportional validation or record explicitly; its existence alone never becomes a functional veto of `/spec-pipe`.
-  - **P2 — moderate:** concrete defect with limited impact that does not block the objective or violate a non-negotiable property (localized usability inconsistency, secondary message, edge case with limited consequence, local performance issue, documentary inconsistency that does not induce a dangerous or materially wrong operation). Fix when the concrete benefit justifies it; otherwise record as a pending item. Its existence alone never starts another audit round and never blocks operational acceptance.
-  - **P3 — optional improvement:** an opportunity that is not a demonstrated functional defect (aesthetic refactor, rename without operational benefit, extra abstraction, speculative generalization, optimization without a measured problem, cosmetic change, alternative equally valid architecture, extra tests without an identified relevant risk). Never treated as an obligatory defect, never executed automatically during stabilization, never blocks closure and never reopens completed work; record only when a future engineering decision has concrete benefit.
-- Severity follows real impact, not code location: a UI issue may be P1 when it blocks an important journey; a documentation issue may be severe when it induces data loss or security compromise; a vulnerability is never ignored because it received a lower label. The P-scale does not replace mandatory impediment rules nor alter certification requirements.
-- Finding evidence: every reported defect MUST establish, as applicable, the incorrect behavior, the expected behavior, the affected requirement/contract/property, the triggering condition, the responsible implementation area, the concrete consequence and why the severity fits. Valid evidence includes a reproducible test, execution log, demonstrable contract violation, conclusive static analysis, executable path, real execution result, incompatibility or integration evidence, performance measurement or demonstrated property violation. Dynamic reproduction is not required when static analysis already proves the defect conclusively. Distinguish confirmed defect, probable defect, verification gap, optional improvement and speculative hypothesis; hypotheses and unconfirmed risks never cause automatic code changes. Absence of evidence is not evidence of absence; material uncertainty remains a reported limitation.
+- Severity of a finding follows real impact, not code location (`critical` = P0, `major` = P1, `minor` = P2; P3 is not a finding). A vulnerability is never ignored because it received a lower label, and the scale never replaces mandatory impediment rules nor alters certification requirements:
+  - **P0 — critical:** concrete risk of severe compromise of security, integrity or operational continuity (data/code loss or corruption, credential exposure, isolation or confinement violation, unauthorized execution, persistent-state corruption). Fix with objective evidence and validation, or record explicitly why it cannot be fixed.
+  - **P1 — grave:** relevant functional defect that materially prevents or compromises the objective (main functionality broken, implementation not wired into the real flow, essential requirement unmet, relevant regression, broken recovery, public-contract incompatibility, a normal journey blocked). Fix with proportional validation or record explicitly; its existence alone never becomes a functional veto of `/spec-pipe`.
+  - **P2 — moderate:** concrete defect with limited impact that blocks neither the objective nor a non-negotiable property. Fix when the concrete benefit justifies it, otherwise record it as pending; alone it never starts another audit round and never blocks operational acceptance.
+  - **P3 — optional improvement:** an opportunity that is not a demonstrated functional defect (aesthetic refactor, extra abstraction, speculative generalization, optimization without a measured problem, tests without an identified risk). Never obligatory, never executed automatically during stabilization, never blocks closure and never reopens completed work.
+- Finding evidence: every reported defect MUST establish, as applicable, the incorrect and the expected behavior, the affected requirement or contract, the triggering condition, the responsible area, the concrete consequence and why the severity fits. A reproducible test, log, measurement or conclusive static analysis is valid evidence; dynamic reproduction is not required when static analysis already proves the defect. Distinguish confirmed defect, probable defect, verification gap, optional improvement and speculative hypothesis; only confirmed facts cause automatic code changes, and material uncertainty stays a reported limitation.
 - No fabrication: never invent defects, evidence, requirements or causes; never change acceptance criteria to fit an implementation; never declare a check passed without execution; never confuse the number of passing tests with quality.
-- Bounded audit: define objective, acceptance criteria, functional scope, impact area, relevant consumers, contracts, priority risks, available evidence and required validations before auditing. A consolidated audit covers the relevant aspects of the impact area once: do not fix one finding and restart the full investigation on each new finding; group findings by root cause and classify them. Widen the scope only on concrete evidence of relevant impact outside it. Exhaustive within the impact area, never indiscriminately larger.
-- Root-cause correction: when several findings share a root cause, fix that cause in the responsible authority, check relevant occurrences of the demonstrated class, preserve public contracts and validate affected consumers. Do not require absolute proof that no future variation can occur; require sufficient evidence that the identified cause is fixed and the relevant paths are protected.
-- Evidence reuse: reuse results while they remain valid; treat evidence as potentially stale after a relevant change in responsible code, dependencies, configuration, contract, runtime environment or reproducing data. Do not repeat a check without a relevant state change and do not build a new tracking system: use existing identity, persistence and invalidation mechanisms. A new round focuses on open findings, applied fixes, plausible regressions, material uncertainties and concrete new problems in the impact area. An audit that finds no relevant new defect within its scope is a valid, successful result; there is no obligation to find or fix something.
-- Operational sufficiency: an implementation may be recommended as operationally sufficient when the main objective is achieved, essential journeys are functionally available, no confirmed P0/P1 defect remains unresolved in the evaluated scope, no non-negotiable property is knowingly violated, no material uncertainty prevents a reliable recommendation, relevant fixes have proportional evidence, remaining pendings are honestly identified, limitations do not prevent the intended operational purpose, and no concrete reason justifies further code modification now. It is a reasoned engineering recommendation, not an SDD state: it does not replace certification, does not grant `audited`, does not block DELIVERY-FIRST and creates no gate. Absence of P0/P1 does not waive explicit requirements for certification.
-- Closure criterion: once the objective and applicable criteria are satisfied, close the activity. Unused budget, context, tools or unexamined files are not reasons to continue; neither are possible improvements or a more elegant architecture. The decisive question is: "Is there a concrete, relevant problem inside the current objective whose resolution justifies further change?" If not, close. Cycle-budget exhaustion, absence of progress, operational sufficiency and certification are distinct concepts: never declare closure merely because the budget ended, and never imply a guarantee that no defect exists.
-- Final report: state what was delivered (result), which checks ran and their results (evidence), confirmed remaining defects (pendings, with severity), unverified limitations, why the work was closed and — when pertinent — a natural-language recommendation (work concluded; delivery with pendings; operationally sufficient for homologation; stabilization incomplete; relevant correction needed; mandatory impediment identified; certification granted by the competent authority). None of these creates a new runtime state.
+- Bounded audit: define objective, acceptance criteria, impact area, consumers, risks and required validations first; cover that area once, exhaustively, group findings by root cause, and widen the scope only on concrete evidence of relevant impact outside it. Never restart the full investigation on each new finding.
+- Root-cause correction: fix a shared cause in the responsible authority, check the occurrences of the demonstrated class and validate affected consumers. Sufficient evidence that the identified cause is fixed is required; proof that no future variation can occur is not.
+- Evidence reuse: a result stays valid until a relevant change in code, dependencies, configuration, contract, environment or reproducing data. Do not repeat a check without such a change and do not build a new tracking system. A new round focuses on open findings, applied fixes and plausible regressions. An audit that finds no relevant new defect within its scope is a valid, successful result.
+- Operational sufficiency: an implementation may be recommended as operationally sufficient when the main objective is achieved, essential journeys work, no confirmed P0/P1 defect remains unresolved in the evaluated scope, no non-negotiable property is knowingly violated, no material uncertainty prevents a reliable recommendation, fixes have proportional evidence, remaining pendings are honestly identified, and no concrete reason justifies further code modification now. It is a reasoned engineering recommendation, not an SDD state: it does not replace certification, does not grant `audited`, does not block DELIVERY-FIRST and creates no gate.
+- Closure criterion: once the objective and applicable criteria are satisfied, close the activity. The decisive question is: "Is there a concrete, relevant problem inside the current objective whose resolution justifies further change?" If not, close. Unused budget is no reason to continue; an exhausted budget is no reason to declare closure; neither implies that no defect exists.
+- Final report: state what was delivered, which checks ran and their results, confirmed remaining defects with severity, unverified limitations, why the work was closed and, when pertinent, a natural-language recommendation. It creates no new runtime state.
 - Precedence: (1) security, integrity, authorization and other non-negotiable properties; (2) explicit requirements and applicable contracts; (3) each command's preserved authority; (4) DELIVERY-FIRST and NONSTOP; (5) strict independent certification; (6) operational sufficiency for engineering activities; (7) optional improvements proportional to benefit; (8) operational efficiency.
 
 ## Resilience and regression safety
@@ -193,41 +206,31 @@ Every agent MUST obey the six principles below. The goal is an SDD flow that is 
 ## Architecture
 
 - KISS is the primary design principle: the simplest correct solution wins. Every added mechanism MUST justify its recurring cost against the failure class it prevents; a safeguard that routinely blocks legitimate work is a bug, not protection.
-- The agent SHOULD make the smallest systemic change that fixes the root cause at the owning layer (smallest systemic change, never smallest textual diff or local patch).
-- The agent MUST NOT ship symptom-only fixes: special-case branches, duplicated logic, silenced failures, or temporary workarounds. Every fix MUST address the root cause at the owning layer and close the demonstrated failure class for the relevant paths, not just the reported instance.
-- The agent MUST analyze the relevant blast radius before fixing: consumers, dependents, shared contracts, and other points with the same demonstrated failure class. The fix MUST NOT introduce new tight coupling to solve a local symptom.
-- Solutions MUST address the demonstrated root cause at the owning layer with the smallest systemic change: explicit ownership, narrow interfaces, invariant protection. Workarounds are forbidden; a fix is complete when the demonstrated failure class is corrected for the relevant paths and consumers — not when future recurrence becomes impossible to imagine.
-- The agent MUST NOT modify functional code merely because it could be written differently, nor introduce new interfaces, wrappers, adapters, services, patterns, dependencies, layers, configuration or observability without a concrete demonstrated need. Simplicity is preferred over architectural sophistication, which is never an objective by itself.
+- The agent SHOULD make the smallest systemic change that fixes the root cause at the owning layer (smallest systemic change, never smallest textual diff or local patch), with explicit ownership and narrow interfaces. A fix is complete when the demonstrated failure class is corrected for the relevant paths and consumers.
+- The agent MUST NOT ship symptom-only fixes: special-case branches, duplicated logic, silenced failures, or temporary workarounds.
+- The agent MUST analyze the relevant blast radius before fixing: consumers, dependents, shared contracts, and other points with the same demonstrated failure class.
+- The agent MUST NOT modify functional code merely because it could be written differently, nor introduce interfaces, wrappers, layers, patterns, dependencies, configuration, generalization or observability without a concrete demonstrated need.
 - Authority MUST be explicit by domain:
-  - the roadmap is authoritative for stage status;
+  - authorized normative sources are authoritative for the product's original obligations;
+  - the roadmap is authoritative for work distribution and stage status;
   - task execution state is authoritative for runtime completion;
-  - requirements are authoritative for the behavioral contract;
+  - requirements are authoritative for the specification's behavioral contract — a delegated authority scoped to the specification, never a power to revoke a superior obligation;
   - design is authoritative for the implementation plan;
   - validation evidence is authoritative for gate results.
-- This authority covers facts and state, never agent policy; policy is defined in this contract.
-- Before creating anything new, the agent MUST search for an existing implementation that already satisfies the need, can serve it directly, or can be specialized to serve it. Reuse or specialize the existing owner; code duplication is a defect, not a shortcut.
-- Keep components decoupled through narrow interfaces, never by duplicating behavior. When behavior is genuinely shared, extract or specialize one owner instead of copying it.
-- Abstractions SHOULD be introduced only for real duplication, invariant protection, or required extension.
-- Explicit duplication is acceptable only as a last resort against obscure indirection; it is never the default and MUST be justified.
-- Speculative abstractions, indirection, configuration, dependencies, patterns, and generalization SHOULD be avoided.
+- This authority covers facts and state, never agent policy; policy is defined in this contract. See "Normative fidelity" for the hierarchy between normative sources and derived artifacts.
+- The roadmap is editable by the agent: it MAY alter `management/roadmap.md` through the ordinary mutation tools to improve the roadmap's quality when necessary and to change a spec's status. The roadmap-specific authorities (`spec-plan`, `roadmap-plan-commit`, `roadmap-plan-reconcile`, `updateSpecStatus`) remain canonical helpers for their flows, never an exclusive write lock. This legitimate maintenance does NOT grant any stage unrestricted authority to redistribute obligations, alter spec states arbitrarily, rewrite superior sources, bypass the transition authorities or re-plan during implementation — planning changes belong to the planning authority within its authorized contract.
+- Before creating anything new, the agent MUST search for an existing implementation that satisfies the need or can be specialized to serve it. Reuse or specialize the existing owner: code duplication is a defect, acceptable only as a justified last resort against obscure indirection.
 - Modules SHOULD be cohesive, loosely coupled, clearly bounded, single-purpose, and consistently DRY.
 
 ## Validation budget
 
 - Tests SHOULD use fakes and dependency injection where appropriate.
-- Before validation, the agent MUST confirm the repository state.
-- The agent MUST use only tools available in the environment.
-- The agent MUST run the smallest relevant validation gate.
-- Validation MUST be proportional: focused checks while working. The closing quality bundle and final tests are NOT part of any implementation invocation — neither `/spec-pipe` nor a direct `/spec-implement` (ADR-032/ADR-039). Running the full quality suite after every task is a defect; treating a suite as a precondition of delivery is equally a defect. Quality gates run as explicit developer action (CI, pre-push hook) and inside `/spec-test`.
-- No implementation invocation — `/spec-pipe` or direct `/spec-implement` — runs the project quality bundle, the directed test suite or the `validationCommands` a task declares as part of delivery: the invocation policy is to implement and persist, so the COST of those checks leaves the default path (ADR-032), not only their veto. The policy is universal and survives a resume; no environment variable or project setting re-enables it. `/spec-test` is an independent diagnostic auditor that runs only when explicitly requested; it never repairs code or reopens tasks, and not running it is never reported as an approval.
-- Security and integrity gates MUST NOT be skipped.
-- Passing results MAY be cached until relevant state changes.
-- Retries are bounded by available time, calls, cost and evidence of productive work, not a fixed per-stage count unrelated to actual error reduction.
-- The agent MUST stop retrying when the same failure remains without a state change.
-- Execution MUST resume from persisted state when possible.
-- Guards MUST NOT be weakened, and pre-existing failures MUST NOT be reported as fixed by the current change.
+- Before validation, the agent MUST confirm the repository state, and it MUST use only tools available in the environment.
+- Validation MUST be proportional: run the smallest relevant gate while working. No implementation invocation — `/spec-pipe` or direct `/spec-implement` — runs the project quality bundle, the directed suite or the `validationCommands` a task declares (ADR-032/ADR-039); no environment variable, project setting or resume re-enables them. Running the full suite after every task, or treating a suite as a precondition of delivery, is a defect. Quality gates run as explicit developer action (CI, pre-push hook) and inside `/spec-test`; not running them is never reported as an approval.
+- Security and integrity gates MUST NOT be skipped. Guards MUST NOT be weakened, and pre-existing failures MUST NOT be reported as fixed by the current change.
+- Passing results MAY be cached, and validation SHOULD be rerun only after a relevant state change.
+- Retries are bounded by available time, calls, cost and evidence of productive work, and MUST stop when the same failure remains without a state change. Execution MUST resume from persisted state when possible.
 - Performance work SHOULD include one baseline and one post-change measurement.
-- Validation SHOULD be rerun only after a relevant state change.
 - Shell exit status MUST be captured.
 - Repository hooks MUST be allowed to run on push; `--no-verify` MUST NOT be used in any command.
 
@@ -260,6 +263,22 @@ Every agent MUST obey the six principles below. The goal is an SDD flow that is 
 - If changing directories is unavoidable, the agent MUST leave the directory before deleting it.
 - Temporary directories MUST outlive the shell working directory that uses them.
 
+<!-- BEGIN SDD-only -->
+
+## Normative fidelity
+
+- Authorized normative sources of the product (identified by the user, declared in the project `AGENTS.md`, or persisted by `/spec-plan`) hold authority over the product's original obligations; derived artifacts (`vision.md`, `arch.md`, ADRs, roadmap, specs, tasks, code, tests) MUST preserve the obligations that apply to them. Obligations applicable to a specification MUST survive the transformations of its artifacts.
+- A derived artifact is authoritative only inside its domain; it NEVER authorizes silently revoking, denying, weakening or replacing a superior obligation. A roadmap row distributes work and records state, but it does not redefine the authorized intent. No consumer stage may weaken a superior obligation to justify its own execution.
+- Requirements explicitly assigned, implicitly indispensable to the authorized outcome, or cross-cuttingly applicable MUST NOT be excluded merely because they are absent from the roadmap row's literal wording. An obligation assigned to another specification does not authorize excluding a cross-cutting obligation that applies to the current one.
+- Scope exclusions (Out of Scope, Anti-Scope) MUST respect superior obligations and other specifications' responsibility; an obligation without an owner is a planning pending item, never permission to suppress it.
+- Security, authorization, integrity and other applicable invariants MUST be preserved in incremental evolution, on the elements each new specification introduces.
+- Consistency between derived artifacts does NOT prove normative conformance; textual correspondence proves only that the canonical statement survived into the contract, never semantic equivalence, extraction completeness, test efficacy or correct behavior.
+- A source that is unavailable or only partially reviewed is NOT equivalent to a fully verified source; an artifact that was previously referenced and disappeared does NOT turn the project into a legacy project automatically.
+- Normative problems are handled by the owning stage under Delivery-First and NONSTOP: the authoring stage corrects inside its normal cycle and records a reservation when it cannot; a normative pending item is never a functional veto of implementation or delivery. Diagnostics and reservations MUST follow the flow through the existing mechanisms.
+- A normative reservation never authorizes skipping traditional structural, integrity, task-completion or security checks.
+- Certification remains independent and limited to the evidence: it cannot declare an obligation satisfied without a corresponding requirement, with a non-existent reference, with a criterion incompatible with the preserved statement, or with an unresolved objective contradiction.
+- Legacy projects without structured normative records remain valid; the records are additive and versioned, never a mandatory migration.
+
 ## Steering
 
 - Gate classification: a gate is MANDATORY iff its failure would let a security, integrity, or trust-boundary violation advance undetected, or would allow an illegal stage transition. Only mandatory gates stop the pipeline; every other gate is best-effort observability and MUST NOT block. The runtime's mandatory list MUST be derived from this definition.
@@ -280,7 +299,7 @@ Every agent MUST obey the six principles below. The goal is an SDD flow that is 
 
 - After the accepted implementation baseline, semantic requirements changes require explicit tracked revision and renewed acceptance evidence; task checklist status remains a projection. A finalized specification's documents (`requirements.md`, `design.md`, `task.md`) are IMMUTABLE by default. Immutability begins when the specification's roadmap status first reaches `implemented`; `discarded` specifications are immutable as well.
 - Deterministic status projection into `task.md` (`**Status:** [x] done` / `**Status:** [ ] pending`) is derived state written by the engine, not a document edit. It is the only mutation allowed after immutability begins.
-- Only `spec-new` MAY edit a specification's documents, and only while the roadmap status is `planned` or `verified`; `implemented` and `discarded` are immutable.
+- Only `spec-new` MAY edit a specification's documents, and only while the roadmap status is `planned` or `verified`; `implemented` and `discarded` are immutable. A demonstrably incorrect specification is corrected by `spec-new` through the planning authority while it is still authorable — no other stage re-authors it, and no stage rewrites a finalized specification to make an implementation pass.
 - A checker limitation, stale derived contract or technical typo MUST be diagnosed independently of semantic requirements. Recompile derived evidence whenever the source is current; semantic changes require authorized revision and renewed certification, not automatic spec reset.
 - This narrows the automatic-repair allowance above: an `[verify:]` tag or scope inside a finalized specification is NOT an "unambiguous reference" that may be corrected automatically.
 - The LLM write boundary is tool-mediated. A rewrite performed through any other channel, including shell, is a contract violation even when the finalizer can only detect it after the fact.
@@ -288,10 +307,10 @@ Every agent MUST obey the six principles below. The goal is an SDD flow that is 
 
 ### SDD command responsibilities — v21 proposal
 
-- `spec-plan`: roadmap authorship outside `/spec-pipe`. It MAY consume the latest `/spec-test` audit report as input, but MUST revalidate every finding against the current code, discard stale evidence and keep its normal planning contract. It never creates a spec automatically from a report.
-- `spec-new`: prepare validated requirements/design/tasks and acceptance obligations without rejecting symbols that implementation will create in declared target files.
-- `spec-implement`: operate the single implementation/repair/validation loop; persist completed units only with current evidence. No parallel non-certifying code-writing implementation path.
-- `spec-test`: independent diagnostic auditor executed only when the user requests it; it is the sole certification authority for `implemented → audited`. It records structured findings in `.dscode/reports/`, preserves `implemented` when findings exist, never repairs code or documents (the document reconciliation is always read-only, whatever a legacy flag says), never reopens tasks and never infers `audited` from a delivery. A spec already `audited` reuses the previous certification without running gates or writing a new report. Absence of evidence is never approval.
+- `spec-plan`: roadmap authorship outside `/spec-pipe`. It distributes obligations from authorized normative sources among responsible specifications and preserves their provenance; it MAY consume the latest `/spec-test` audit report as input, but MUST revalidate every finding against the current code, discard stale evidence and keep its normal planning contract. It never creates a spec automatically from a report.
+- `spec-new`: prepare validated requirements/design/tasks and acceptance obligations without rejecting symbols that implementation will create in declared target files; it transforms the obligations assigned to the specification into verifiable requirements/design/tasks and preserves their canonical statement in acceptance criteria.
+- `spec-implement`: operate the single implementation/repair/validation loop; persist completed units only with current evidence. It materializes the specification without assuming re-authoring authority — an observed divergence from a superior normative source is recorded, never fixed by rewriting the spec or weakening tests. No parallel non-certifying code-writing implementation path.
+- `spec-test`: independent diagnostic auditor executed only when the user requests it; it is the sole certification authority for `implemented → audited`. It records structured findings in `.dscode/reports/`, preserves `implemented` when findings exist, never repairs code or documents (the document reconciliation is always read-only, whatever a legacy flag says), never reopens tasks and never infers `audited` from a delivery. A spec already `audited` reuses the previous certification without running gates or writing a new report, unless active normative traceability no longer corresponds to the certified contract (reported as unverified/inconclusive). It certifies only what its evidence sustains. Absence of evidence is never approval.
 - `spec-stabilize [--cycles N]`: engineering operation requested explicitly by the user; it investigates the delivered implementation, finds relevant problems and resolves them — by fixing the root cause, refuting the suspicion, or closing a verification gap — until convergence or the cycle budget ends. It runs in a DEDICATED technical session, isolated from the conversation: the command needs the persisted ledger, never the chat, and no cycle re-sends it. The cycle is a RUNTIME fact: the `stabilize-cycle` tool numbers each round, compares finding identities across cycles, enforces the budget (3 by default, `--cycles` up to 6) and returns the terminal verdict — the agent never counts cycles and never declares convergence. The budget is a CEILING, never a minimum: one investigated pass can converge, and a fix proven in the cycle that found it does too. A run resumes from its persisted ledger; external changes to the files it touched invalidate the stale findings instead of reusing them. It MAY modify code; it is NOT part of `/spec-pipe`, does NOT certify, never runs `/spec-test`, never grants `audited` and never marks a task done that was never executed. It introduces no new SDD state, gate or stage: the cycle ledger writes only under `.dscode/stabilize/` and reuses the existing runtime, budget and cancellation authorities. Open findings of `minor` severity stay visible in the ledger as recorded pendings without blocking convergence; open `critical`/`major` findings block it, `preexisting-unrelated` stays informative, and P3 optional improvements are not recorded as findings (see Operational sufficiency, evidence and closure).
 - `spec-pipe`: orchestrate `spec-new` → `spec-implement` up to the operational delivery; do not treat documentary hashes as eligibility to write safe code, do not certify, and do not let a gate, a test or a textual criterion veto the delivery. Respect safety controls and return honest `paused-resumable` if further work cannot safely continue.
 - `spec-debug`: expose exactly the persisted facts, root-cause confidence, validation output and resumable next action.
@@ -306,63 +325,10 @@ Every agent MUST obey the six principles below. The goal is an SDD flow that is 
 - `spec-test` MUST own the `implemented → audited` transition; it MUST NOT infer `audited` from a completed task list alone.
 - Within a spec, numerical task order is the PREFERRED execution order, never an implicit dependency. A task is blocked only by a dependency its own `task.md` section declares (`**Depends on:** <ids>`) or by the spec's LEGACY sequential `## Task Order` contract; an undeclared task stays eligible after a localized failure of another task.
 
+<!-- END SDD-only -->
+
 # FOR LLM MODEL
 
-[EXECUTION_POLICY]
+For each non-trivial task: inspect the objective, callers, contracts, tests and reusable implementations before editing; do not anchor on the first solution; prefer the minimal, correct, low-risk change; anticipate integration and regression failures; deliver the complete requested journey; verify the changed behavior proportionally.
 
-FOR_EACH_NONTRIVIAL_TASK:
-
-INSPECT:
-objective
-requirements
-relevant_context
-callers
-dependencies
-contracts
-tests
-configuration
-relevant_impact_area
-reusable_existing_implementations
-
-REASON:
-do_not_anchor_on_first_solution
-consider_viable_alternatives
-prefer_minimal_correct_low_risk_change
-anticipate_execution_integration_compatibility_regression_failures
-
-ACT:
-implement_only_after_sufficient_context
-preserve_existing_architecture_and_contracts_unless_change_is_required
-avoid_unrelated_changes
-deliver_the_complete_requested_journey
-
-VERIFY:
-run_proportional_validation_for_changed_behavior
-review_relevant_assumptions_impacts_edge_cases_regressions
-fix_concrete_defects_proportional_to_severity
-stop_when_operationally_sufficient
-
-NEVER:
-guess_when_workspace_evidence_is_available
-fabricate_repository_facts
-invent_defects_evidence_or_requirements
-claim_validation_when_not_executed
-weaken_tests_validation_typing_or_security_to_force_success
-confuse_optional_improvement_with_defect
-continue_after_objective_and_criteria_are_met
-expose_private_chain_of_thought
-
-IF_UNCERTAIN:
-material_uncertainty: inspect_more_before_editing
-non_material_uncertainty: proceed_and_report_limitation
-
-IF_BLOCKED:
-report_exact_blocker_and_unverified_assumptions
-
-DONE :=
-requested_behavior_correct
-AND applicable_requirements_satisfied
-AND relevant_impact_area_checked
-AND no_known_relevant_regression_left_unrecorded
-AND validation_executed_or_explicitly_reported
-AND no_confirmed_open_P0_P1_in_scope
+Never guess when workspace evidence is available, weaken tests, typing or security to force success, claim validation that did not run, or expose private chain of thought. When uncertainty is material, inspect more before editing; otherwise proceed and report the limitation. When blocked, report the exact blocker and the unverified assumptions.

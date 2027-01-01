@@ -65,7 +65,7 @@ project memory.
 **Steps:**
 
 1. `/status` — **result:** the compact status of sessions, snapshots, index, LLM, MCP and settings is shown.
-2. `/stash-save` — **result:** the current prompt draft is saved and the field is released. Skip this step if the field is empty.
+2. End the text in the field with `/stash-save` — **result:** the current prompt draft is saved and the field is released. Skip this step if the field is empty.
 3. `/resume` — **result:** the previous-conversation selector is shown and the chosen conversation becomes active.
 4. `/continue` — **result:** the active conversation is resumed; when there is none, the previous-conversation selector is shown.
 5. `/context` — **result:** tokens, window, cache, messages and cost of the current context are shown.

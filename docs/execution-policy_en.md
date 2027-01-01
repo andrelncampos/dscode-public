@@ -51,15 +51,19 @@ financial pressure, monetary budget or economic ranking.
 
 The owner authorizes economic criteria in exactly three places: `/endpoint-measure`
 planning (finalist formation), the single `/endpoint-choice` election and the
-winner `/openrouter-adjust` persists. That election minimizes the **projected
-effective cost** subject to proven identity, proven eligibility, representative
-evidence, correct answers, reliability and operational performance/latency limits
-(150% of the median total time, 150% of the median TTFT and 70% of the median
-effective throughput). No weighted sum of dollars, milliseconds and tokens per
-second exists, and price never compensates an incompatible endpoint, an invalid
-answer or inadequate performance. Outside those three places ADR-047 applies in
-full: no other operational path uses price to select, limit, degrade, reorder or
-interrupt anything.
+winner `/openrouter-adjust` persists. That election maximizes the **cost-benefit
+score** (a fixed weighted geometric mean with fixed references of 0.01 USD per
+million input tokens, 100 tok/s and 1 s; only the named weight profile varies:
+`balanced` — the default — cost 60%, speed 35%, latency 5%; `power` cost 35%,
+speed 55%, latency 10%; `economic` cost 80%, speed 19%, latency 1%)
+subject to proven identity, proven eligibility, representative evidence, correct
+answers, reliability and operational limits (70% of the median throughput and
+24h availability of at least 99%; official latency is not eliminatory — it is
+weighted by the active profile and used as a tie-break). The score never
+compensates an incompatible endpoint, an invalid answer or inadequate
+performance, and it applies nowhere else. Outside those
+three places ADR-047 applies in full: no other operational path uses price to
+select, limit, degrade, reorder or interrupt anything.
 
 ### 3.3 Unknown price
 
@@ -164,81 +168,119 @@ many read-only rounds before any edit. Admission and refusal belong to the
 executor's real rules (permissions, cancellation, scope, execution failure) and
 to effective repetition detection (ADR-048).
 
-Compaction is technical. The automatic decision has exactly three triggers, in
-this precedence:
+Compaction is technical. The decision uses a single measurement authority
+per session, revision and route: $L$ is the effective total window (a more
+restrictive observed provider limit wins); $I$ is the safe input ceiling
+(`allowedInputTokens`, the minimum of any declared real input cap and $L$ minus
+the effective reserves for output, protocol-appropriate reasoning, measured tool
+schemas and safety margin); the threshold is
+$T = \min(\lfloor 0.85L \rfloor, 250\,000, I)$ without an explicit ratio and
+$T = \min(\lfloor 0.85L \rfloor, \text{explicit ratio} \times L, I)$ with one; the
+post-compaction target is $A = \min(\lfloor 0.8T \rfloor, I)$, or 150,000 when the
+250,000 ceiling is the binding limit (bounded by a
+proven irreducible floor). The three automatic triggers keep their precedence:
 
-1. **technical pressure** — the next request does not fit the effective window's
-   safe budget, computed by `evaluateBudget` (the same authority as the budget
-   guard). The observed provider limit wins when more restrictive; the reserve
-   includes output, reasoning, tool schema and the safety margin;
-2. the user's **explicit threshold** (`compactionThresholdRatio`, 0.20–0.80)
-   when it is lower than the preventive limit;
-3. the **85% preventive limit** of the effective window, never above the safe
-   input budget.
+1. **technical pressure** — the prepared request does not fit $I$;
+2. the user's **explicit threshold** (`compactionThresholdRatio`, 0.20–0.80);
+3. the **preventive limit**: 85% of the effective window or 250,000 tokens,
+   whichever is lower, never above $I$. An explicit ratio replaces the ceiling.
 
-**Between tool rounds.** A long turn may cross the user's explicit threshold
-after the executor has persisted every result of a batch and before the next
-request is prepared. That boundary consumes the **same diagnostic** as the
-per-request guard: messages actually replayed, measured tool schemas, effective
-output and reasoning reserves, observed limit and safety margin. The explicit
-threshold is the **minimum** between the instance ratio applied to the effective
-window and that diagnostic's safe input. Technical pressure keeps its
-precedence: when the request does not fit, the boundary does not decide and the
-existing guard compacts. The 85% preventive limit keeps its checkpoints. The
-early attempt:
+A useful partial reduction is progress under **any** reason, including an
+explicit one: after every commit the projection is re-evaluated and coordination
+continues while estimated input is at or above $T$ and useful units remain, up
+to target $A$ or a finite limit derived from the volume to reduce. There is no
+fixed attempt count; the same revision/route/cut is never repeated and below $T$
+the prefix is not rewritten. The episode ceiling is derived from volume and real
+compactor capacity and bounded by a documented safety cap. An explicit ratio
+never vetoes partial reduction; price, cache hit rate, message count or tool-call
+count never decide compaction.
 
-- requires an eligible range and a projection that actually reduces the context
-  below the explicit limit; otherwise the normal path proceeds;
-- uses the effectively eligible range AFTER active-request protection, complete
-  tool batches and the summarizer pre-flight size bound;
-- forecasts the next request with the SAME replay projection as the guard:
-  persisted system and memory blocks, the active request with its goals and
-  expansions, the tail, paired call/result messages and the request schemas
-  enter once; the estimated summary is added. Resulting projection >= limit →
-  no early call; the reason is recorded and the normal path proceeds;
-- preserves the active human request (content, id, role, expansion and SDD
-  metadata) and never compacts it; when the range collides with it, selects the
-  larger eligible side and keeps the most recent results;
-- preserves ids, call/result order, markers and durable evidence, and never
-  splits a tool batch;
-- runs at most once per candidate (history revision + eligible range); a new
-  batch is a new candidate;
-- is serialized with every other compaction of the session; the diagnostic is
-  recomputed over the history revision the serialized decision persists;
-- works with cache on and off using the same projection (the cache-off branch
-  receives the request projection, never a zero basis);
-- re-reads the compacted history and reprojects the request and the diagnostic
-  before sending; before and after measure the same components; the cache epoch
-  follows its existing derivation.
+**Old results before the summary.** On reaching $T$, the session first replaces
+old read-only tool results (files, searches and web pages) with a short
+reference, all in one commit. The latest batch is never included, because the
+model has not seen it yet. If that alone reaches $A$, no summary call is made; if
+not, nothing is replaced and the normal summary runs over the untouched history.
+The original content stays in the session record (ADR-064).
 
-Without an explicit ratio this boundary does nothing. It never uses price, cache
-hit rate or message count.
+**Unit planning.** The planner measures indivisible replay units with the same
+projection as the guard: active human request, protected instructions,
+structural markers, complete `assistant + tool results` batches paired by the
+converter authority, replies, summaries and non-replayable messages. An isolated
+tool result is never estimated as if its call did not exist; the five-message
+minimum does not exist — one large old message is already a candidate. Active
+summaries participate in consolidation and are excluded from replay in the same
+commit; history before a summary never becomes eternally ineligible. The planner
+prefers the largest useful reduction, preserves the recent work tail while the
+result stays below the hard technical ceiling, and includes that tail only when
+it itself occupies the window. It never compacts the active human request,
+pending batch, open authorization, partial stream or incomplete/non-replayable
+message.
 
-Technical pressure is computed over the **prepared request**, not over the
-persisted `activeTokens` counter — which remains diagnostic only. The guard
-projects the messages actually replayed:
+**Effective capacity and progressive compaction.** The compaction model comes
+from the authorized `compaction` operation in the matrix and its hydrated
+capabilities; an absent/revoked route preserves the originals and never
+authorizes using the owner by improvisation. Every summarizer call receives an
+explicit output cap (`maxTokens`) and an input budget derived from the real
+compactor window; the 40% limit is a per-call budget, not a veto over the slice.
+When the selected history does not fit one call, its representation is split
+into fragments referencing the original, summarized and hierarchically
+aggregated; batches remain atomic in replay, only the representation is sliced.
+A context rejection from the compactor itself shrinks the slice and retries;
+commit happens only after a complete, validated representation. The summarizer
+prompt includes materialized expansion text, SDD segments, original IDs,
+confirmed effects, pending errors and the output budget; it never includes
+credentials, private reasoning, signatures or opaque continuation blocks.
 
-- persisted expansion + `sddContextPack` + `sddStageFeedback`, counted once; the
-  short command never stands in for the expansion;
-- tool results **only when paired** with the corresponding call by the same
-  converter authority; orphan results consume no budget;
-- compacted and `nonReplayable` entries excluded;
-- legacy dynamically rendered commands declared as `unmeasuredRenderMessages`:
-  the known part is counted and the template uncertainty is recorded, never
-  pretended. New commands (`/init`, `/quickstart`, `/spec-plan`, `/spec-status`,
-  `/spec-stabilize` and interactive SDD) are materialized ONCE when the message
-  is created, with the converter's own renderers; the persisted bytes are what
-  feed budget, payload and history.
+**Summary, validation and transaction.** A summary is accepted only with proven
+termination, non-empty content and a positive real reduction computed with the
+ACTUAL summary by the owner's projection; an empty, truncated, invalid, equal or
+larger summary never authorizes discard. The `SessionStore` transaction verifies
+range IDs/order/digests, protected facts, complete-history digest and row count,
+inserts/replaces the summary and marks originals and consolidated summaries in
+the same commit; cancellation or divergence leaves the previous active history
+intact. The same commit invalidates, without deleting, continuation envelopes
+(OpenAI/Responses, DeepSeek/Meta and Anthropic) of retained turns so an old
+chain cannot reintroduce archived history. Results distinguish
+below-threshold, partial-reduction, target-reached, irreducible-floor,
+no-candidate, compactor-failure, divergence and cancellation.
 
-The real tool-schema size, the effective output reservation and the declared
-reasoning reserve enter the same calculation. The historical 2,000-token tool
-floor is used only when the real toolset cannot be measured; it is never added
-twice. `agentOutputBudget` and the 50% fraction are the **default policy**; with
-an explicit `maxTokens`, the reservation represents the output actually allowed
-up to the real `maxOutput`. If input + requested output does not fit, the guard
-reports real pressure and never silently shrinks the output. The checkpoint
-stays anticipatory; before I/O the guard re-evaluates and compacts once through
-the existing path.
+**Saturation recovery.** Context rejection confirmed by a structured provider
+code/field, declared total/input limit or specific finish reason
+(`model_context_window_exceeded` and equivalents) is classified separately
+from `max_tokens`, quota, schema, rate limit or authentication. Before generic
+retry, the session compacts on the SAME route and resends a demonstrably smaller
+request without re-executing tools. Learned limits are scoped by
+model/instance/provider/protocol/endpoint (secret-free) and do not contaminate
+other routes; when the provider gives no number, the rejection proves the
+projection failed and a bounded conservative session+route calibration shrinks
+the next attempt without fabricating an observed limit. A request that does not
+fit is never sent; an irreducible floor (active request, instructions and
+schemas larger than $I$) stops recoverably, preserves the work and explains how
+to reduce the input or configure the compactor — never recommending `/clear`
+as routine treatment. Native compaction supported by the protocol is used only
+with proof of effective reduction and is never forwarded to another provider;
+locally compacted history is not reintroduced through an opaque chain.
+
+**UX and observability.** One snapshot per session/revision/route feeds TUI and
+`/context`: effective window, estimated or measured effective input, unclamped
+percentage, safe ceiling, reserves, margin, threshold, target, coverage,
+before/after and last compaction state. The TUI keeps one simple line (prefixed
+with `~` when it is a local projection) and signals an action when needed;
+detail lives in `/context`. Starting compaction emits discreet feedback
+"Compacting context to continue…"; completion reports the reduction and automatic
+continuation. Structured logs carry session/execution/request, purpose,
+limits/provenance, selection, fragment/slice, compactor capacity, before/after,
+progress, result and error class, without prompts or secrets.
+
+**Declared limitations.** The local projection is fast (0.3 token/non-CJK character, 0.6 CJK) and records
+non-text multimodal parts and unmeasured legacy renders as diagnostic facts,
+without converting bytes to tokens by an arbitrary ratio; it is not an exact
+tokenizer guarantee for every provider. Observed limits and calibration are per
+route; changing route/configuration invalidates the old fact. A provider without
+an authorized counting API is not called only to measure; real usage from the
+same route calibrates diagnostics and never reduces margin from one sample. Real
+provider homologation of a long session with effective compaction is a separate
+step and must be recorded as such when not executed.
 
 Multimodal content is declared, not invented: text parts inside `contentParams`
 are counted; images and other non-text parts are reported as **unquantified

@@ -12,7 +12,7 @@ Reference for every key accepted by `.dscode/settings.json`. The list mirrors
 | --------- | -------------------------------------- |
 | File      | `<project root>/.dscode/settings.json` |
 | Scope     | One project only                       |
-| Versioned | No — `.gitignore` excludes `.dscode/`  |
+| Versioned | No — DsCode creates `.dscode/.gitignore` (only `skills/` stays versionable) |
 | Format    | JSON object                            |
 
 There is **no user/global layer** for model routing, endpoints or LLM credentials:
@@ -36,6 +36,18 @@ them from `~/.dscode/settings.json` (project fields still win, field by field).
 - **Writes are atomic.** Commands (`/model`, `/sdd`, `/docs-*`)
   update the file through a lock plus write-and-verify. Credentials are stored
   as `aes256:...` with `apiKeyEncrypted: true`.
+- **Settings lock recovery.** `.dscode/settings.json.lock` (and the global
+  sibling) is an exclusive directory; `owner.json` v2 records the generation,
+  PID, platform, hashed local environment identity and local-volume proof.
+  Active, legacy, incomplete or indeterminate locks are never removed
+  automatically; only a provably abandoned lock (complete v2 metadata, matching
+  local environment, verified local volume, confirmed-dead PID and a verified
+  rename-no-replace filesystem) is quarantined at
+  `.dscode/settings.json.lock.stale.<sha256(ownerToken)>` by the runtime. Use
+  `dscode --settings-lock-status` (read-only) to diagnose and
+  `dscode --settings-lock-recover` to recover (exit 0 clear, 2 impediment or
+  assisted recovery needed, 1 procedure error; rejected with `--audit` or
+  `--safe`).
 - **Model turns cannot write it.** The trust-configuration guard blocks
   `write`/`edit`/`apply_patch`/`batch`/`format`/`reflect`/`snapshot` calls that
   name the file, shell commands that name it and are not provably read-only,
@@ -126,8 +138,8 @@ value for you.
 | `permissions.deny`        | scope[]                  | `[]`       | Scopes always denied — **deny wins over everything**.                                                                                                                                            |
 | `permissions.ask`         | scope[]                  | `[]`       | Scopes that always prompt.                                                                                                                                                                       |
 | `permissions.defaultMode` | `allowAll` / `askAll`    | `allowAll` | Fallback when no list matches.                                                                                                                                                                   |
-| `trust.tools.<name>`      | `{approved, approvedAt}` | —          | Per-tool project approval. Satisfies the `unknown` scope without prompting.                                                                                                                      |
-| `trust.mcpServers.<name>` | `{approved, approvedAt}` | —          | Required before a project MCP server starts.                                                                                                                                                     |
+| `trust.tools.<name>`      | `{approved, approvedAt?}` | —          | Per-tool project approval. Satisfies the `unknown` scope without prompting.                                                                                                                      |
+| `trust.mcpServers.<name>` | `{approved, approvedAt}` | —          | Legacy MCP trust entries, ignored: MCP trust is identity-bound and stored in `~/.dscode/mcp-trust.json` (see `docs/mcp.md`).                                                                |
 | `trustedReadRoots`        | string[] (max 32)        | `[]`       | Compatibility declaration of external roots. Reads are **not** confined, so this is never required to read outside the project; it never authorizes writes, shell, snapshots or artifact access. |
 
 Permission scopes: `read-in-cwd`, `write-in-cwd`, `delete-in-cwd`,
@@ -208,6 +220,7 @@ Without a bound scheme, the selected model and `/thinking` level apply to every 
 | `sdd.autonomousCorrection`                           | boolean                                                   | `false`                                                           | Enables autonomous correction inside `/spec-pipe`.                                                                                                                                                                                                                                          |
 | `sddIsolatedRuntime`                                 | boolean                                                   | `true`                                                            | One technical session per SDD stage.                                                                                                                                                                                                                                                        |
 | `sddPlanQualityGate`                                 | boolean                                                   | `true`                                                            | Deterministic `/spec-plan` quality checks.                                                                                                                                                                                                                                                  |
+| `claudeCodeIntegration`                                 | boolean                                                   | `true`                                                            | Write the Claude Code skills in `.claude/` when Claude Code is detected.                                                                                                                                                                                                                                                  |
 | `sddPlanDeterministicValidation`                     | boolean                                                   | `true`                                                            | Lane numbering, umbrella and execution-order checkers before a roadmap commit.                                                                                                                                                                                                              |
 | `sddCompactProtocol`                                 | boolean                                                   | `true`                                                            | `response_format: json_object` on SDD stage chats.                                                                                                                                                                                                                                          |
 | `sddActionableDiagnostics`                           | boolean                                                   | `false`                                                           | Actionable denial diagnostics.                                                                                                                                                                                                                                                              |
@@ -215,7 +228,6 @@ Without a bound scheme, the selected model and `/thinking` level apply to every 
 | `sddLifecycleGovernance`                             | boolean                                                   | `true`                                                            | Lifecycle governance gate.                                                                                                                                                                                                                                                                  |
 | `specPipelineTimeouts`                               | object                                                    | `tsc` 120000, `eslint` 120000, `test` 120000, `tracer` 60000 (ms) | Pipeline gate timeouts. Resolved through the typed settings resolution.                                                                                                                                                                                                                     |
 | `roadmapResolutionMode`                              | `tolerant` / `exact`                                      | `tolerant`                                                        | Spec-number resolution in `management/roadmap.md`.                                                                                                                                                                                                                                          |
-| `roadmapProtectionEnabled`                           | boolean                                                   | `true`                                                            | Blocks writes to `management/roadmap.md` outside the roadmap tools.                                                                                                                                                                                                                         |
 
 ### 4.8 OpenAI / Responses
 
@@ -419,9 +431,9 @@ property, never its content.
 | `baseURL`                                 | string                                             | no            | Provider endpoint override.                                                                                                                                                              |
 | `priority`                                | integer ≥1                                         | yes           | Failover order; lower wins. Keep values unique.                                                                                                                                          |
 | `disabled`                                | boolean                                            | no            | Reversible availability gate.                                                                                                                                                            |
-| `capabilities`                            | object                                             | no            | `contextWindow`, `maxOutput`, `source` (`manual`/`openrouter`), `canonicalModelId`, `updatedAt`.                                                                                         |
+| `capabilities`                            | object                                             | no            | `contextWindow`, `maxOutput`, `source` (`manual`/`openrouter`), `canonicalModelId`, `updatedAt`, `tools`, `multimodal`.                                                                                         |
 | `localConfig`                             | object                                             | no            | Local Ollama/vLLM endpoint controls.                                                                                                                                                     |
-| `compactionThresholdRatio`                | number 0.20–0.80                                   | no            | Explicit compaction trigger override. The default policy is technical pressure plus the 85% preventive limit; an explicit lower ratio anticipates it, never above the safe input budget. |
+| `compactionThresholdRatio`                | number 0.20–0.80                                   | no            | Explicit compaction trigger override. The default policy is technical pressure plus the preventive limit: 85% of the window, at most 250,000 tokens. An explicit ratio replaces the 250,000-token ceiling: a lower one compacts earlier, and a higher one (e.g. `0.8`) keeps more context on very large windows. Never above the safe input budget. |
 | `openrouterProfile`                       | enum                                               | no            | `reliable-economy`, `lowest-price`, `quality`, `performance`, `custom`.                                                                                                                  |
 | `openrouterCustomPrefs`                   | object                                             | no            | Provider preferences for the `custom` profile.                                                                                                                                           |
 | `modelFallbacks`                          | string[] (max 5)                                   | no            | OpenRouter `author/slug` fallbacks; duplicates rejected.                                                                                                                                 |
@@ -434,11 +446,12 @@ property, never its content.
 | `anthropicPromptCache`                    | object                                             | no            | Prompt-cache policy of a direct Anthropic instance (5.1.1).                                                                                                                              |
 
 **Seleção exclusiva de endpoint (`/openrouter-adjust`).** O comando grava a rota
-exclusiva do modelo OpenRouter ativo nesta mesma instância: `openrouterProfile: "custom"`
-com `openrouterCustomPrefs.order`, `openrouterCustomPrefs.only` e
-`allow_fallbacks: false` (equivalentes ao
-`provider.order`/`provider.only`/`provider.allow_fallbacks: false` da API), e
-`modelFallbacks` removido.
+exclusiva do modelo OpenRouter ativo nesta mesma instância: `openrouterProfile: "custom"`,
+`openrouterPinProvenance: "openrouter-adjust"` e `openrouterPinnedEndpointId` com o
+identificador canônico. O armazenamento preserva as listas originais de
+`openrouterCustomPrefs`; a projeção efetiva para o wire (`order`, `only`,
+`allow_fallbacks: false`, `require_parameters: true`) é derivada da autorização do
+proprietário ∩ pin, e `modelFallbacks` é removido.
 
 As métricas de desempenho vêm dos **fatos oficiais** publicados por
 `GET /api/v1/models/{author}/{slug}/endpoints`: `throughput_last_30m`,
@@ -460,27 +473,71 @@ operacional paralela. `/openrouter-adjust` apenas orquestra
 `endpoint-measure` → `endpoint-choice` e persiste exatamente o vencedor
 devolvido.
 
+Além da eleição automática, `/openrouter-adjust [low|medium|high|<provider-slug>] [detail]`
+aceita a seleção manual direta de um provedor OpenRouter pelo slug (`modelrun` ou
+`provider:modelrun`) ou de uma variante completa (`provedor/variante`). A seleção
+manual consulta os fatos oficiais uma única vez, reutiliza a mesma elegibilidade
+técnica e autorização do proprietário, não executa medição, probes ou inferência e
+não realiza eleição econômica: preço e desempenho não elegem nem excluem o provedor
+escolhido. Provedor com múltiplas variantes é recusado por ambiguidade com a lista
+de `routableId` elegíveis e autorizados; slug desconhecido, endpoint sem identidade
+canônica comprovada, incompatível ou fora do escopo autorizado é recusado sem
+gravar. A seleção manual aplica o mesmo pin exclusivo (`openrouterPinnedEndpointId`),
+preserva privacidade, retenção, quantização e `ignore`/`only`, e recusa quando a
+projeção do pin retornaria indisponível. `detail` acrescenta apenas fatos oficiais
+disponíveis (endpoint canônico, protocolo, instância, escopo, preferências
+efetivas, tarifas, métricas e persistência) e deixa explícito que não houve
+benchmark de inferência nem homologação de performance.
+
 A referência operacional é a **mediana de TODO o universo elegível** com
 métricas oficiais válidas, calculada ANTES de qualquer redução de finalistas
-(`referenceThroughput` e `referenceLatency`). Os limites são aplicados antes da
-seleção: throughput P50 a partir de 70% da mediana
-(`ENDPOINT_CHOICE_MIN_THROUGHPUT_RATIO`), latência P50 até 150% da mediana
-(`ENDPOINT_CHOICE_MAX_LATENCY_RATIO`) e disponibilidade 24h de pelo menos 99%
-(`ENDPOINT_CHOICE_MIN_UPTIME_1D_PERCENT`). Endpoint sem métrica oficial válida
-não tem desempenho comprovado e não é finalista. Cache desconhecido nunca vira
-zero.
+(`referenceThroughput` e `referenceLatency`). Os limites eliminatórios aplicados
+antes da seleção são: throughput P50 a partir de 70% da mediana
+(`ENDPOINT_CHOICE_MIN_THROUGHPUT_RATIO`) e disponibilidade 24h de pelo menos 99%
+(`ENDPOINT_CHOICE_MIN_UPTIME_1D_PERCENT`). A latência P50 oficial não é
+eliminatória: entra com o peso do perfil aplicado na pontuação de custo-benefício
+(5% em `medium`, 1% em `low`, 10% em `high`) e como desempate documentado. Endpoint sem métrica oficial válida não tem desempenho
+comprovado e não é finalista. Cache desconhecido nunca vira zero.
 
-A eleição minimiza o custo efetivo projetado entre os candidatos que passaram
-pelos limites. Candidatos dentro de 10% do menor custo
-(`ENDPOINT_CHOICE_EQUIVALENCE_TOLERANCE`) são economicamente equivalentes e
-desempatam, nesta ordem: maior reaproveitamento comparável de cache **quando
-comprovado**, maior throughput P50 oficial, menor latência P50 oficial, maior
-disponibilidade, menor custo projetado e identificador canônico. Como não
-existe hoje produtor de eficiência individual de cache (a API de endpoints não
-publica taxa por endpoint e probes pequenos não podem ser extrapolados), o
-primeiro critério é pulado para todo o conjunto e o relatório declara a
-limitação. Não existe soma ponderada de preço, velocidade e latência; preço
-nunca compensa endpoint incompatível ou desempenho inadequado.
+A eleição ordena os candidatos que passaram pelos limites pela **pontuação de
+custo-benefício**, uma média geométrica ponderada calculada em
+`src/common/endpoint-cost-benefit.ts`:
+
+`P = 100 × (Kr / K)^wc × (V / Vr)^wv × (Lr / L)^wl`
+
+onde `K` é o custo efetivo em USD por milhão de tokens de entrada
+(`projectedCostUsd × 1.000.000 / projection.inputTokens`), `V` é o throughput
+P50 oficial (tok/s), `L` é a latência P50 oficial (s), e as referências fixas
+são `Kr = 0,01 USD`, `Vr = 100 tok/s` e `Lr = 1 s`. As referências não dependem
+dos concorrentes: incluir ou excluir um candidato não altera a pontuação de
+outro. O cache não tem peso próprio — seu benefício já está no custo efetivo
+projetado e não é contabilizado duas vezes. Endpoints comprovadamente gratuitos
+(`K = 0`) formam uma categoria prioritária, ordenada pela combinação ponderada
+de velocidade e latência, nunca por pontuação infinita. A pontuação é comparada
+em precisão integral (sem margem percentual arbitrária); arredondamento existe
+apenas na apresentação.
+
+Os expoentes vêm de um perfil nomeado, fixo e centralizado em
+`endpoint-cost-benefit.ts`: internamente `balanced` (padrão: custo 60%, velocidade
+35%, latência 5%), `power` (custo 35%, velocidade 55%, latência 10%) e `economic`
+(custo 80%, velocidade 19%, latência 1%), expostos publicamente como `medium`,
+`high` e `low`, respectivamente. A fórmula e as referências fixas não mudam entre
+perfis; apenas os pesos. `/openrouter-adjust [low|medium|high|<provider-slug>] [detail]`
+seleciona o perfil daquela invocação (sem argumento, `medium`); os aliases
+históricos `economic`, `balanced` e `power` continuam aceitos sem alterar o
+resultado e o relatório exibe apenas a nomenclatura nova. `/endpoint-choice` usa
+`balanced`. Argumento sintaticamente inválido ou conflitante é recusado sem medir,
+consultar ou gravar. O relatório declara o perfil aplicado e o peso de latência
+vigente. Endpoints gratuitos mantêm a proporção velocidade/latência do perfil
+normalizada (`medium` 87,5%/12,5%; `low` 95%/5%; `high` ≈84,6%/15,4%).
+
+Empates matemáticos de pontuação desempatam, nesta ordem: menor custo efetivo
+(`K`), maior throughput P50 oficial, menor latência P50 oficial, maior
+disponibilidade 24h e identificador canônico. Preço nunca compensa endpoint
+incompatível ou desempenho inadequado, e os limites operacionais obrigatórios
+(throughput e disponibilidade) continuam sendo critérios anteriores à pontuação.
+Métricas ausentes, zero ou inválidas são evidência insuficiente, nunca zero;
+custo desconhecido nunca vira custo zero.
 
 A projeção usa o perfil de consumo observado do projeto quando existe; sem ele,
 usa o cenário sintético declarado de 100 milhões de tokens de entrada e 1 milhão
@@ -501,11 +558,35 @@ sintética ou observação do endpoint, nunca confundidos), composição do cust
 única vez pela autoridade econômica), funil de validação (considerados,
 planejados, testados, aprovados, reprovados, não testados e chamadas) e
 comparação com o endpoint configurado, o mais barato e o mais rápido. A
-margem de equivalência só é nomeada quando foi efetivamente aplicada, e um
+pontuação de custo-benefício (e o custo efetivo por milhão de tokens de
+entrada) aparece no resultado e nas linhas de comparação; o desempate só é
+nomeado quando um empate matemático de pontuação o exigiu, e um
 candidato não testado é apresentado como não testado, nunca como reprovado.
-`/openrouter-adjust detail` e `/endpoint-choice detail` mostram os detalhes
-técnicos (protocolo, modelo no wire, identidade interna, tarifas por token,
-timestamps e fingerprint da base econômica).
+`/openrouter-adjust detail` (eleição automática) e `/endpoint-choice detail` mostram
+os detalhes técnicos (protocolo, modelo no wire, identidade interna, tarifas por
+token, timestamps e fingerprint da base econômica); `/openrouter-adjust <provider-slug> detail`
+mostra apenas os fatos oficiais da seleção manual.
+
+Exclusivamente informativo, o relatório do `/openrouter-adjust` acrescenta uma
+estimativa de custo diário condicionada ao perfil econômico e ao aproveitamento
+de cache usados na eleição, sem interferir na eleição. A base é o consumo médio
+diário de tokens de entrada do modelo no projeto atual, consultado uma única vez
+em `budget_calls` (`.dscode/state.db`) nos últimos sete dias completos UTC, sem
+o dia corrente e sem carregar o histórico em memória. São considerados apenas
+registros com telemetria válida (`cache_hit_tokens`, `cache_miss_tokens` e
+`output_tokens` inteiros não negativos; entrada = cache lida + cache miss +
+escrita de cache > 0), agrupados por dia. A média diária `N` é o total de
+tokens de entrada observados dividido pelos dias com uso válido; o custo diário
+de cada endpoint é `K × N / 1.000.000`, usando o mesmo `K` (custo efetivo por
+milhão de tokens de entrada) e o mesmo `N` para o endpoint anterior e o
+selecionado, com precisão integral e arredondamento apenas na apresentação. A
+estimativa observada exige ao menos 2 dias completos válidos e 5 registros
+válidos; sem histórico suficiente, o relatório apresenta o cenário comparativo
+`Custo/100M tokens` (`N = 100.000.000`), explicitando que não é consumo
+observado. O modo `detail` mostra período analisado, dias válidos, registros
+válidos e descartados, tokens acumulados, média calculada, custo efetivo por
+milhão, método e limitações da estimativa. Custos desconhecidos permanecem
+desconhecidos e nunca viram zero.
 
 A validação funcional é limitada por orçamento: os três melhores candidatos
 preliminares, até três adicionais apenas quando nenhum dos primeiros foi
@@ -534,6 +615,22 @@ ou reasoning, o endpoint precisa declarar suporte (`tools`/`reasoning` em
 `supported_parameters`) e contexto suficiente para os workloads. Quantizações só
 são restringidas quando o dono as declarou.
 
+A autorização original do dono (`only`/`ignore`/`quantizations` e demais
+preferências de `openrouterCustomPrefs`) é aplicada antes da classificação e da
+formação dos lotes: o universo classificado é o mesmo que pode ser medido. O pin
+persistido (`openrouterPinnedEndpointId` + `openrouterPinProvenance`) nunca é
+confundido com uma restrição original: uma nova invocação explícita reavalia as
+alternativas permitidas pela configuração original. Os três comandos
+(`/endpoint-choice`, `/endpoint-measure`, `/openrouter-adjust`) resolvem a mesma
+conta efetivamente selecionada pelo usuário, incluindo a seleção temporária de
+Chat autorizada para a próxima ativação (consultada sem ser consumida). O
+destino da escrita é o documento proprietário da conta (global ou local), nunca
+o escopo do esquema. Evidências de medição guardam a proveniência da
+conta/rota (conta, revisão de credencial, protocolo, modelo no wire, reasoning e
+escopo do dono), sem segredos: evidência de outra conta com o mesmo `modelId`
+nunca confirma a eleição, e registros antigos sem proveniência permanecem
+visíveis como históricos, sem eleger.
+
 O identificador persistido é exatamente o identificador roteável que foi
 validado: o slug do provedor quando ele identifica um único endpoint do modelo,
 ou o identificador completo devolvido pela API (base igual ao slug do provedor)
@@ -541,14 +638,15 @@ quando o provedor expõe mais de uma variante. Variantes são validadas
 separadamente e cada amostra só conta para a variante que a resposta comprovar;
 identidade insuficiente preserva a configuração anterior.
 
-Somente as chaves de escopo de roteamento (`order`, `only`, `ignore`,
-`allow_fallbacks`) são substituídas; `data_collection`, `zdr`, `quantizations`,
-`require_parameters` e os demais campos permanecem. Nenhum outro modelo,
-provedor ou configuração global é alterado. Enquanto essa rota exclusiva estiver
-em vigor, a recuperação automática do DsCode não transfere a requisição para
-outra instância, modelo, provedor ou endpoint: retry e retomada de stream no
-MESMO endpoint continuam permitidos, e o erro real é apresentado quando ele fica
-indisponível.
+No armazenamento, `openrouterCustomPrefs` preserva as listas originais do
+proprietário (`only`, `ignore`, `order`); a projeção efetiva para o wire deriva
+`order`/`only` do pin exclusivo com `allow_fallbacks: false` e
+`require_parameters: true`, mantendo `data_collection`, `zdr`, `quantizations` e
+os demais campos. Nenhum outro modelo, provedor ou configuração global é alterado.
+Enquanto essa rota exclusiva estiver em vigor, a recuperação automática do DsCode
+não transfere a requisição para outra instância, modelo, provedor ou endpoint:
+retry e retomada de stream no MESMO endpoint continuam permitidos, e o erro real
+é apresentado quando ele fica indisponível.
 
 Se a medição não eleger um vencedor, ou se houver cancelamento/conflito antes da
 gravação, a configuração vigente é preservada. A seleção passa a valer na próxima
@@ -575,19 +673,20 @@ o segundo lote contém candidatos classificados à frente dele; quando não pode
 mudar a decisão, não é executado.
 
 Um endpoint vigente elegível e aprovado não é substituído por concorrente
-dominado (sem vantagem relevante nos critérios existentes e com desvantagem
+dominado (sem vantagem relevante nos critérios de desempate e com desvantagem
 comprovada em pelo menos um), por candidato não validado, por ficar fora de um
 recorte arbitrário de candidatos ou por diferença apenas no identificador
 canônico (nesse caso o vigente é mantido, preservando a identidade de roteamento
-e de cache). Um concorrente economicamente equivalente e tecnicamente superior
-segundo os critérios existentes (cache comparável comprovado, throughput P50,
-latência P50, disponibilidade) pode ser eleito com justificativa explícita. A
-equivalência econômica continua em 10% (`ENDPOINT_CHOICE_EQUIVALENCE_TOLERANCE`).
+e de cache). Um concorrente com pontuação de custo-benefício estritamente
+maior e validado pode ser eleito com justificativa explícita; quando as
+pontuações são matematicamente equivalentes, o endpoint vigente é preservado
+e os desempates documentados ordenam apenas os demais candidatos.
 
 Inadequação comprovada não ganha exceção: disponibilidade 24h abaixo de 99%,
-throughput abaixo de 70% da mediana, latência acima de 150% da mediana ou
-ineligibilidade excluem o vigente e a eleição busca um candidato aprovado, mesmo
-mais caro, explicando a restrição violada. Evidência insuficiente preserva: um
+throughput abaixo de 70% da mediana ou ineligibilidade excluem o vigente e a
+eleição busca um candidato aprovado, mesmo mais caro, explicando a restrição
+violada. Latência oficial não exclui o vigente: ela entra na pontuação de
+custo-benefício (peso do perfil aplicado) e nos desempates. Evidência insuficiente preserva: um
 vigente operacionalmente adequado com custo projetado desconhecido, ou com
 métricas oficiais ausentes/incompatíveis, não é substituído — ausência de
 evidência não é vantagem comprovada de um concorrente. Nenhum candidato aprovado
@@ -702,8 +801,10 @@ nothing in it is validated or used.
 | `disabled`      | boolean          | Skip startup.                                |
 | `disabledTools` | string[]         | Hide specific tools.                         |
 
-A project MCP server loaded from `.dscode/mcp.json` also needs
-`trust.mcpServers.<name>.approved = true`.
+A project MCP server loaded from `.dscode/mcp.json` needs trust approval bound to
+its effective configuration; the approval lives in the user-owned
+`~/.dscode/mcp-trust.json` store and the legacy `trust.mcpServers` map above is
+never read as authorization (see `docs/mcp.md`).
 
 ### 5.4 `engineEscalation`
 
@@ -876,7 +977,7 @@ block the read.
 
 ## 8. Security and guard rails
 
-- `settings.json` holds encrypted credentials; it is gitignored and must never
+- `settings.json` holds encrypted credentials; `.dscode/.gitignore` excludes it and it must never
   be committed.
 - A model turn cannot modify the file: structured writes, snapshot restores
   and shell commands that name it are denied, and a widened trust decision
@@ -902,15 +1003,17 @@ block the read.
 | `migration.legacyGlobalImported` | One-shot credential-import marker kept for compatibility.                                                                                                 |
 | `sdd.stageEffortCap`             | Active; default `off`. With `high`, the per-stage reasoning-effort ceiling is applied on the SDD execution path; with `off` or absent, no cap is applied. |
 
-> **Migration note.** Two keys this table used to list as "accepted, no current
-> consumer" were removed from the schema: the adversarial-auditor toggle and the
-> visual-coding flash mode. No runtime component ever read either one, so
-> declaring them configured nothing. A `settings.json` that still carries one is
-> rejected by the strict-object load as an unknown key, with the existing
-> "did you mean…?" suggestion naming it. The action is to delete the leftover key
-> from the file; there is no behavior to preserve. The roadmap resolution and
-> protection switches and the two SDD isolation/governance switches remain
-> accepted and are documented in §4.7.
+> **Migration note.** Three keys this table used to list as "accepted, no current
+> consumer" were removed from the schema: the adversarial-auditor toggle, the
+> visual-coding flash mode and the roadmap protection switch. No runtime
+> component ever read the first two, so declaring them configured nothing; the
+> roadmap protection switch was retired because the roadmap is directly editable
+> by the agent (quality improvements and spec status changes), so the guard it
+> gated no longer exists. A `settings.json` that still carries one is rejected
+> by the strict-object load as an unknown key, with the existing "did you mean…?"
+> suggestion naming it. The action is to delete the leftover key from the file;
+> there is no behavior to preserve. The roadmap resolution switch and the two
+> SDD isolation/governance switches remain accepted and are documented in §4.7.
 
 ---
 
@@ -1026,7 +1129,6 @@ Uma linha por caminho folha editável derivado de `deepcodingSettingsSchema`. `T
 | `reasoningMode`                                         | Modo de raciocínio para modelos compatíveis                                                            | enum(standard, pro)                                                      | —                | standard, pro                                                      | geração     | —                   | —                     | projeto | arquivo       | não      | custo     |
 | `reasoningSummary`                                      | Incluir resumos de raciocínio nas respostas                                                            | enum(auto, concise, detailed)                                            | —                | auto, concise, detailed                                            | geração     | —                   | —                     | projeto | arquivo       | não      | custo     |
 | `repositoryVisibility`                                  | Visibilidade usada nas proteções do repositório                                                        | enum(public, private)                                                    | private          | public, private                                                    | interface   | —                   | —                     | projeto | arquivo > env | não      | segurança |
-| `roadmapProtectionEnabled`                              | Proteger o roadmap contra edições não planejadas                                                       | boolean                                                                  | true             | true, false                                                        | interface   | —                   | —                     | projeto | arquivo       | não      | nenhum    |
 | `roadmapResolutionMode`                                 | Como o roadmap é resolvido                                                                             | enum(tolerant, exact)                                                    | tolerant         | tolerant, exact                                                    | interface   | —                   | —                     | projeto | arquivo       | não      | nenhum    |
 | `sdd.autonomousCorrection`                              | Permitir correção autônoma nas etapas SDD                                                              | boolean                                                                  | —                | true, false                                                        | avançado    | /spec-pipe          | —                     | projeto | arquivo       | não      | nenhum    |
 | `sdd.cascade`                                           | Registra intenção de cascata; roteamento vem de sdd.profile                                            | boolean                                                                  | —                | true, false                                                        | avançado    | /sdd cascade        | —                     | projeto | arquivo       | não      | nenhum    |
@@ -1045,6 +1147,7 @@ Uma linha por caminho folha editável derivado de `deepcodingSettingsSchema`. `T
 | `sddLifecycleGovernance`                                | Ativar a governança do ciclo de vida SDD                                                               | boolean                                                                  | true             | true, false                                                        | avançado    | —                   | —                     | projeto | arquivo       | não      | nenhum    |
 | `sddPlanDeterministicValidation`                        | Usar validação determinística no spec-plan                                                             | boolean                                                                  | —                | true, false                                                        | avançado    | —                   | —                     | projeto | arquivo       | não      | nenhum    |
 | `sddPlanQualityGate`                                    | Ativar o gate de qualidade do spec-plan                                                                | boolean                                                                  | true             | true, false                                                        | avançado    | /spec-plan          | —                     | projeto | arquivo       | não      | nenhum    |
+| `claudeCodeIntegration`                                    | Criar em .claude/ as skills do SDD quando o Claude Code for detectado                                                                | boolean                                                                  | true             | true, false                                                        | avançado    | abertura          | —                     | projeto | arquivo       | não      | nenhum    |
 | `sddPromptSingleSource`                                 | Usar fonte única para os prompts SDD                                                                   | boolean                                                                  | true             | true, false                                                        | avançado    | —                   | —                     | projeto | arquivo       | não      | nenhum    |
 | `specPipelineTimeouts.eslint`                           | Tempo limite em milissegundos para o ESLint no pipeline                                                | number                                                                   | 120000           | inteiro (ms)                                                       | avançado    | —                   | —                     | projeto | arquivo       | não      | nenhum    |
 | `specPipelineTimeouts.test`                             | Tempo limite em milissegundos para testes no pipeline                                                  | number                                                                   | 120000           | inteiro (ms)                                                       | avançado    | —                   | —                     | projeto | arquivo       | não      | nenhum    |

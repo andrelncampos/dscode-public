@@ -33,3 +33,19 @@ model turn cannot rewrite `.dscode/settings.json`:
 
 A refusal never writes the file, so `.dscode/settings.json` stays
 byte-identical; only the user, or a command the user invokes, can change it.
+
+## Settings lock recovery
+
+`.dscode/settings.json.lock` (and the global sibling) is an exclusive directory;
+`owner.json` v2 records the generation, PID, platform, hashed local environment
+identity and local-volume proof. Active, legacy, incomplete or indeterminate
+locks are never removed automatically; only a provably abandoned lock (complete
+v2 metadata, matching local environment, verified local volume, confirmed-dead
+PID and a verified rename-no-replace filesystem) is quarantined at
+`.dscode/settings.json.lock.stale.<sha256(ownerToken)>` by the runtime.
+
+- `dscode --settings-lock-status` diagnoses both scopes (read-only; no TTY,
+  model or update check required).
+- `dscode --settings-lock-recover` recovers only provably abandoned locks
+  (exit 0 clear, 2 impediment or assisted recovery needed, 1 procedure error;
+  rejected with `--audit` or `--safe`).

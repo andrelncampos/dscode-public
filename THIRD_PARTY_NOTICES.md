@@ -57,6 +57,7 @@ Os artefatos distribuídos do DsCode incluem as seguintes dependências de terce
 | Pacote | Versão | Licença | Notas |
 |---|---|---|---|
 | `@anthropic-ai/sdk` | ^0.104.1 | MIT | Anthropic API client |
+| `@modelcontextprotocol/client` | ^2.6.0 | Apache-2.0 | Official MCP TypeScript client SDK |
 | `chalk` | ^5.6.2 | MIT | Terminal string styling |
 | `ejs` | ^6.0.1 | Apache-2.0 | Template engine |
 | `gradient-string` | ^3.0.0 | MIT | Gradient text |
@@ -77,7 +78,7 @@ Os artefatos distribuídos do DsCode incluem as seguintes dependências de terce
 
 ### Avisos de licença Apache-2.0
 
-Os componentes distribuídos sob Apache-2.0 (`ejs`, `openai`, `tesseract.js`) requerem a preservação do aviso de copyright e da cópia da licença Apache 2.0. O texto integral da Apache License, Version 2.0 está disponível em: https://www.apache.org/licenses/LICENSE-2.0
+Os componentes distribuídos sob Apache-2.0 (`@modelcontextprotocol/client`, `ejs`, `openai`, `tesseract.js`) requerem a preservação do aviso de copyright e da cópia da licença Apache 2.0. O texto integral da Apache License, Version 2.0 está disponível em: https://www.apache.org/licenses/LICENSE-2.0
 
 ---
 

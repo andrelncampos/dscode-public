@@ -49,7 +49,7 @@ both editions of the manual.
 | **Spec** | A document-driven unit of work, identified by number and name, with requirements, design and tasks. Its state is read from the roadmap. | `management/specs/<number>-<name>/`, `management/roadmap.md` |
 | **Stabilization** | The explicit engineering review that investigates the delivered implementation and resolves problems at the root cause, by refutation or by verification. It may change code; it never certifies. | `docs/spec-stabilize.md` |
 | **Stabilization ledger** | The persisted record of a stabilization execution, used to resume and to compare findings across cycles. | `.dscode/stabilize/` |
-| **Stash** | The prompt draft stored by `/stash-save`, which clears the field. | `/stash-save`, `/stash-list` |
+| **Stash** | The prompt draft stored by ending the text with `/stash-save`, which clears the field. | `/stash-save`, `/stash-list` |
 | **Task** | The smallest executable unit declared in `task.md`, with the files and validations it declares itself. | `management/specs/<number>-<name>/task.md` |
 | **Terminal result** | Result at the end of a delivery (`COMPLETED`, `COMPLETED_WITH_WARNINGS` or `BLOCKED`) or of a stabilization (`CONVERGED`, `PARTIAL`, `STALLED`, `INTERRUPTED` or `BLOCKED`). None of them grants `audited`. | `/spec-pipe`, `/spec-implement`, `/spec-stabilize` |
 | **Transcript** | The visible record of the conversation in the TUI, where commands publish their results. | DsCode window |

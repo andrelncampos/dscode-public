@@ -17,14 +17,14 @@
 [![][github-license-shield]][github-license-link]
 [![][github-stars-shield]][github-stars-link]
 
-**El asistente de IA que planifica, implementa, verifica y audita código automáticamente — con cero vendor lock-in.**
+**Asistente de programación para la terminal, con múltiples modelos y desarrollo orientado a especificaciones.**
 
 <br/>
 </div>
 
 **DsCode** es un asistente de programación que se ejecuta en la terminal. Conversas con modelos de **DeepSeek, OpenAI, Anthropic, Google Gemini, Z.AI GLM, Muse Spark y endpoints locales** — y él analiza, sugiere, revisa y escribe código en tu proyecto.
 
-La diferencia: DsCode es el **único** asistente con un pipeline completo de Desarrollo Orientado a Especificaciones (SDD). No solo escribe código — **planifica** qué construir, **verifica** la calidad, **implementa** las tareas y **audita** el resultado. Todo con corrección automática en cada etapa.
+Además del chat, DsCode ofrece un flujo de **Desarrollo Orientado a Especificaciones (SDD)**: describes el objetivo, DsCode planifica, implementa y valida — y tú decides cuándo pedir una auditoría formal.
 
 ---
 
@@ -60,6 +60,8 @@ El SDD de DsCode existe para **entregar software**, no para acumular formalidade
 **NONSTOP es el comportamiento normal.** Una prueba fallida, un criterio textual no encontrado o un documento que diverge de la implementación no detienen el trabajo por sí solos: generan diagnóstico, una corrección acotada cuando es accionable, y el flujo continúa. Detenerse queda reservado a impedimentos reales: seguridad, permisos, integridad, cancelación explícita del usuario o imposibilidad de ejecutar con seguridad.
 
 **Validación proporcional.** Durante la implementación el agente ejecuta comprobaciones locales y las pruebas ligadas al cambio. Ninguna invocación de implementación — `/spec-pipe` o un `/spec-implement` directo — ejecuta el bundle de calidad, la suite dirigida ni los comandos declarados por tarea como cierre: el hecho registrado es `not-applicable`, nada se aplaza y nada se recupera al cierre (ADR-032/ADR-039). Esos comandos siguen disponibles como acción explícita del desarrollador (CI, hook de pre-push) y dentro de `/spec-test`. Para revisar y corregir lo ya entregado existe `/spec-stabilize`: es **opcional y selectivo** — úsalo en specs críticas o complejas, con sospecha de defecto o antes de auditar —, corrige y reevalúa, y nunca certifica. El [Usage guide](../manual/guia_en.md) trae la tabla de decisión.
+
+**Aprobación del shell antes de empezar.** Las etapas del SDD se ejecutan sin poder preguntar nada. Si el shell aún no está aprobado en el proyecto, DsCode pregunta **antes** de iniciar: puedes permitirlo solo en esta ejecución, en la sesión o siempre en el proyecto. Si lo deniegas, el SDD no empieza.
 
 **Tres resultados terminales** para `/spec-pipe`:
 
@@ -97,14 +99,30 @@ Detalle normativo: [AGENTS.md](../../AGENTS.md).
 
 ## Instalación
 
-Descarga el binario desde la **[página de releases](https://github.com/andrelncampos/dscode-public/releases)**. Requiere **[Node.js 24+](https://nodejs.org)**.
+Ejecuta un comando. No necesita administrador ni Node.js. Luego abre una nueva terminal, entra en la carpeta de tu proyecto y escribe `dscode`.
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/andrelncampos/dscode-public/master/install.ps1 | iex
+```
+
+**Linux:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/andrelncampos/dscode-public/master/install.sh | sh
+```
+
+Descarga la versión más reciente, verifica el SHA-256 y deja el comando `dscode` disponible en cualquier terminal, también para Claude Code. Ejecutarlo de nuevo actualiza. Para deshacer: `dscode --uninstall`.
+
+**Instalar a mano.** Descarga el paquete desde la **[página de releases](https://github.com/andrelncampos/dscode-public/releases)**:
 
 | Sistema       | Archivo                          |
 | ------------- | -------------------------------- |
 | Windows (x64) | `dscode-vX.Y.Z-windows-x64.zip`  |
 | Linux (x64)   | `dscode-vX.Y.Z-linux-x64.tar.gz` |
 
-Extrae y ejecuta `./dscode`. DsCode verifica actualizaciones automáticamente al iniciar.
+Extráelo en una carpeta definitiva, abre una terminal en ella y ejecuta `.\dscode --install` (Windows) o `./dscode --install` (Linux). DsCode verifica actualizaciones automáticamente al iniciar.
 
 ### Línea de comandos
 
@@ -112,12 +130,33 @@ Extrae y ejecuta `./dscode`. DsCode verifica actualizaciones automáticamente al
 | --- | --- |
 | `dscode` | Abre la TUI interactiva en el directorio actual. |
 | `dscode -p "<texto>"` o `dscode --prompt "<texto>"` | Abre la TUI con el prompt ya rellenado. |
+| `dscode --continue` | Abre la última conversación de este proyecto. |
+| `dscode --run "<pedido>"` o `--run -` | Ejecuta un pedido sin abrir la interfaz (CI, scripts); `-` lee el pedido de la entrada estándar. |
+| `dscode --sdd <comando>` | Verificaciones y estado del SDD para otro agente, como Claude Code. No usa modelo ni clave. |
 | `dscode --quickstart` | Abre directamente el tour interactivo por el pipeline SDD. |
 | `dscode --audit` | Modo auditoría segura: no ejecuta comandos de shell ni escribe archivos fuera de `.dscode`. |
+| `dscode --install` | Deja el comando `dscode` disponible en cualquier terminal, sin administrador. `--uninstall` lo deshace. |
 | `dscode --version` o `-v` | Muestra versión, Node y plataforma. |
 | `dscode --self-check` | Verifica los assets instalados y los proveedores de validación. |
+| `dscode --settings-lock-status` | Diagnostica los locks de configuración (solo lectura). |
+| `dscode --settings-lock-recover` | Recupera locks de configuración comprobadamente abandonados. |
 | `dscode --update` | Comprueba actualizaciones e instala la más reciente. |
 | `dscode --help` o `-h` | Muestra la ayuda con las flags y los atajos de la TUI. |
+
+**Sin interfaz (`--run`).** Acepta un pedido en texto, `/spec-pipe` o una etapa del SDD. La respuesta final sale por la salida estándar y los avisos por la salida de error. Como nadie puede aprobar nada durante la ejecución, registra el modelo y concede los permisos antes, por ejemplo con `trust.tools.bash.approved = true` en `.dscode/settings.json`.
+
+```bash
+dscode --run "corrige la prueba que falla en src/suma.test.ts"
+(echo "Revisa este diff:"; git diff) | dscode --audit --run -
+```
+
+Con `--json`, la salida estándar trae un único objeto JSON: `status` (`done`, `failed`, `not-configured` o `needs-answer`), `exitCode`, `answer`, `error`, `pending`, `sessionId`, `model`, `usage` y `durationMs`. `usage` es nulo en las etapas del SDD.
+
+**Probar los modelos registrados.** `dscode --run "/model-test-all"` hace un pedido real a cada registro activo, en una carpeta temporal: leer un archivo, escribir otro y responder. El proveedor cobra estas llamadas. Para probar solo uno, indica su nombre: `"/model-test-all <registro>"`.
+
+**En el día a día.** En `/model`, `T` activa o desactiva tool calls y `M` activa o desactiva imágenes del modelo enfocado; `X` elimina el registro (si es global, los otros proyectos que lo usan quedan sin modelo hasta elegir otro). Al guardar una clave, DsCode verifica con el proveedor si es aceptada, sin generar texto ni costo; el registro queda guardado de todos modos. Mientras el modelo responde, escribe el próximo pedido y presiona `Enter`: queda en cola y se envía cuando la respuesta termina bien. Editar el texto lo saca de la cola.
+
+Códigos de salida: `0` completado; `1` falló o el pedido es inválido; `2` falta configurar el modelo; `3` necesitaba una respuesta o un permiso, incluida la aprobación del shell en una etapa del SDD.
 
 ---
 
@@ -125,7 +164,7 @@ Extrae y ejecuta `./dscode`. DsCode verifica actualizaciones automáticamente al
 
 ### 1. Configura tu modelo
 
-Ejecuta `dscode` dentro de tu proyecto. En el primer uso, escribe `/model` y elige la opción de agregar modelo en la pestaña **Modelos**; el registro sigue las opciones numeradas (nube, OpenRouter o local), prueba el modelo y guarda la credencial **cifrada** en `.dscode/settings.json` — nunca en texto plano. Para ayuda en cualquier momento, pulsa `?` (atajos, comandos y Manual) y usa `/quickstart` para el tour guiado.
+Ejecuta `dscode` dentro de tu proyecto. En el primer uso, escribe `/model-add`; el formulario te guía (nube, OpenRouter o local), deja tu primer modelo en uso y guarda la credencial **cifrada** en `.dscode/settings.json`. El cifrado evita la exposición accidental en texto plano, pero usa una clave incluida en el producto: trata `settings.json` como un archivo secreto y no lo compartas. Para ayuda en cualquier momento, pulsa `?` (atajos, comandos y Manual) y usa `/quickstart` para el tour guiado.
 
 Modelos, endpoints y credenciales de LLM viven siempre en el archivo del proyecto; no hay una capa global para ellos. La única excepción es la configuración del servicio externo de búsqueda (`docs`), que puede heredarse de `~/.dscode/settings.json` cuando el proyecto no declara el bloque. Ver [configuration.md](../configuration.md).
 
@@ -138,13 +177,27 @@ dscode
 
 ### 3. Haz el tour interactivo
 
-Escribe `/quickstart` para un tour guiado. La IA demuestra el pipeline SDD completo creando un proyecto de ejemplo — aprendes viéndolo ejecutarse, no leyendo documentación.
+Escribe `/quickstart` para un tour guiado. La IA demuestra el flujo de entrega SDD creando un proyecto de ejemplo — aprendes viéndolo ejecutarse, no leyendo documentación.
 
 O ejecuta `dscode --quickstart` para ir directo al tour.
 
 Para ir más allá del tour, abre el [Usage guide](../manual/guia_en.md): trae caminos por objetivo, consejos de uso diario, cuándo avanzar, estabilizar o auditar, y preguntas frecuentes. El [manual completo](../manual/README_en.md) está disponible dentro de la TUI en `/manual` o `?` → **Manual**.
 
 ---
+
+## Usar con Claude Code
+
+Puedes alternar entre Claude Code y DsCode en el mismo proyecto: por ejemplo, continuar aquí con un modelo más barato cuando se acabe el crédito allí. El roadmap, las specs y los documentos de `management/` son los mismos.
+
+Al abrir un proyecto que tiene `management/roadmap.md`, DsCode busca Claude Code en el equipo (`~/.claude`) o en el proyecto (`.claude/`). Si lo encuentra, crea:
+
+- skills con los mismos nombres que los comandos de aquí: `/spec-plan`, `/spec-new`, `/spec-implement`, `/spec-pipe` y `/spec-list`;
+- `.claude/rules/dscode.md`, con las reglas de cada documento de `management/`;
+- en `.claude/settings.json`, el bloqueo de lectura de las claves y conversaciones guardadas en `.dscode/`.
+
+Las skills llaman a `dscode --sdd`, que entrega las instrucciones de la etapa, verifica el resultado y solo entonces cambia el estado. Esto no usa IA ni clave, pero el comando `dscode` debe funcionar en la terminal; si no funciona, ejecuta `dscode --install` una vez y reabre Claude Code. Cada herramienta anota en `management/cross-session/handoff.md` dónde se detuvo.
+
+`/spec-test` y `/spec-stabilize` existen solo en DsCode. Trabaja en una spec con una herramienta a la vez. Un archivo que edites en `.claude/` ya no lo actualiza DsCode. Para no crear nada, usa `"claudeCodeIntegration": false` en `.dscode/settings.json`.
 
 ## Lo que puedes hacer
 
@@ -163,7 +216,7 @@ Para ir más allá del tour, abre el [Usage guide](../manual/guia_en.md): trae c
 
 ## Comandos esenciales
 
-Escribe `/` en el prompt para ver el menú completo. Estos son los que más usarás:
+Escribe `/` en el prompt para ver los comandos principales. Estos son los que más usarás:
 
 | Comando                            | Descripción                                                                                        |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -177,13 +230,15 @@ Escribe `/` en el prompt para ver el menú completo. Estos son los que más usar
 | `/init`                            | Crear `AGENTS.md` con instrucciones para la IA                                                     |
 | `/steering-add`                    | Añadir regla que la IA sigue en todas las sesiones                                                 |
 | `/budget`                          | Ver costo del proyecto por modelo y zona horaria                                                   |
-| `/context`                         | Ver tokens, costo y caché de la sesión                                                             |
+| `/context`                         | Ver contexto efectivo por sesión/ruta, límites, compactación, tokens, costo y caché                |
 
-> Escribe `/` en el prompt para abrir el menú completo de comandos — incluyendo gestión de modelos, notas, MCP y skills — y usa `/manual` para el manual de uso.
+> El menú de `/` muestra solo los principales. Escribe parte del nombre para encontrar cualquier otro (ej.: `/notes`), pulsa `?` con el campo vacío para verlos todos por grupo o usa `/manual` para el manual de uso.
 
 ---
 
 ## Skills y agentes autónomos
+
+`/skills` y `/skill` sin argumentos abren la misma **Central de Skills** en la TUI: liste y busque por nombre, descripción o palabras clave, vea instrucciones completas con desplazamiento, cree/edite sin YAML, importe desde una ruta (incluidos espacios y comillas) o contenido pegado, duplique, seleccione para el próximo mensaje, active/desactive en la conversación, elimine con confirmación segura y recargue el catálogo. La vista del documento original repara skills inválidas, los conflictos de edición externa se informan sin sobrescribirse y la importación analiza antes de confirmar, avisando de recursos complementarios (`scripts`, `mcp.json`) que no se copian ni ejecutan. Las plantillas permanentes y stacks siguen protegidos; duplicar no transfiere herramientas, credenciales, confianza, MCP ni steering. El texto, las imágenes y las skills seleccionadas del prompt se preservan al abrir y volver de la Central; los subcomandos textuales de `/skill` siguen disponibles.
 
 Las skills son guías en Markdown que enseñan a la IA a trabajar de una forma específica. DsCode carga skills de 3 fuentes:
 
@@ -209,17 +264,20 @@ Campos reconocidos en el frontmatter de `SKILL.md`:
 | Campo | Obligatorio | Valores | Efecto |
 | --- | --- | --- | --- |
 | `name` | no | texto | Nombre mostrado; si falta, vale el nombre de la carpeta. |
-| `description` | no | texto | Resumen mostrado en el selector y usado para cargar la skill por palabras clave. |
+| `description` | no | texto | Finalidad mostrada en el selector; no activa la skill por sí sola. |
+| `keywords` | no | lista de palabras/expresiones | Gatillos explícitos de activación automática (palabra/expresión completa, sin caja ni acentos). |
 | `inclusion` | no | `auto` (predeterminado) o `manual` | `manual` mantiene la skill fuera de la carga automática; entra solo cuando la seleccionas con `/skills`. |
 | `mode` | no | `prompt` (predeterminado) o `agent` | `agent` ejecuta la skill como subagente aislado. |
-| `tools` | sí en `mode: agent` | lista | Herramientas disponibles para el subagente; una lista ausente o inválida devuelve la skill a `prompt`. Una herramienta declarada que no existe en el runtime produce un error de la skill. |
+| `tools` | sí en `mode: agent` | lista no vacía | Herramientas disponibles para el subagente. Una configuración inválida se diagnostica y la skill queda indisponible (nunca se convierte silenciosamente en `prompt`); una herramienta inexistente produce un error de la skill. |
 | `model` | no | id o clave de instancia | Modelo declarado del subagente; la matriz activa resuelve la instancia ejecutora y una divergencia se registra como diagnóstico. |
 | `thinking` | no | `enabled` o `disabled` | Preferencia de thinking del subagente; la divergencia se diagnostica sin rechazar la ejecución. |
 | `maxTurns` | no | entero positivo | Límite de turnos del subagente (predeterminado 50). |
 | `timeout` | no | entero positivo (ms) | Tiempo máximo del subagente (predeterminado 300000). |
 | `steering` | no | lista de reglas de política MCP | Cada regla tiene la forma `- MCP: <acción> mcp__<patrón>`, con acción `allow`, `ask` o `deny`, aplicada mientras la skill está cargada. |
 
-La carpeta de la skill puede contener también un `mcp.json` local con la misma forma `{ "servers": { ... } }`; esos servidores existen solo mientras la skill está en uso (ver [mcp.md](../mcp.md)).
+La carpeta de la skill puede contener también un `mcp.json` local con la misma forma `{ "servers": { ... } }`; esos servidores existen solo mientras la skill está activa, nunca sobrescriben la configuración explícita del proyecto y se eliminan cuando la última skill se desactiva (ver [mcp.md](../mcp.md)).
+
+**Ciclo de vida y gestión.** Las skills `auto` se activan por nombre canónico o `keywords` declaradas (palabra/expresión completa, Unicode/acentos/caja normalizados); las manuales con `/skills`, `#nombre` o `/skill enable <nombre>`. `isLoaded` significa instrucciones efectivamente activas en el contexto de la sesión, nunca solo descubrimiento. `/skill disable <nombre>` deja de enviar instrucciones en las próximas solicitudes sin borrar el historial, aislado por sesión (las sesiones técnicas SDD no heredan skills ni MCP de la conversación). Gestión: `/skill list`, `/skill show <nombre>`, `/skill create <nombre> [descripción]`, `/skill edit <nombre>`, `/skill import <ruta>`, `/skill enable|disable <nombre>`, `/skill delete <nombre> --confirm` y `/skill refresh`; crear/importar escribe solo en `./.dscode/skills/` y borrar exige confirmación explícita. Las skills `agent` reciben el cuerpo completo del `SKILL.md` separado de los metadatos, solo herramientas declaradas y solo sus propios servidores MCP; la matriz sigue siendo la autoridad efectiva de modelo/thinking. Stacks: `/stack-list`, `/stack-db <sqlserver|postgres|mysql>` y `/stack-init <nombre>` (crea una skill local del proyecto, nunca escribe en directorios de instalación).
 
 ---
 
@@ -230,8 +288,10 @@ La carpeta de la skill puede contener también un `mcp.json` local con la misma 
 | **Revisa comandos antes de permitir**       | La IA puede sugerir `rm`, `sudo` o acceso a red               |
 | **Haz commit antes de tareas grandes**      | `git reset --hard` deshace todo si algo sale mal              |
 | **Revisa los diffs**                        | DsCode muestra cada cambio — la IA puede equivocarse          |
-| **Nunca hagas commit de `settings.json`**   | Contiene tu clave de API (`.gitignore` ya lo excluye)         |
+| **Nunca hagas commit ni compartas `settings.json`**   | Contiene tu clave de API (el `.dscode/.gitignore` que crea DsCode ya lo excluye)         |
 | **Usa una rama separada para experimentos** | `git checkout -b experimento-ia` antes de cambios arriesgados |
+
+> **La lectura no está protegida.** La IA puede leer cualquier archivo local que el proceso pueda abrir, y lo leído se envía al modelo configurado — incluidos archivos como `.env`. Para exigir confirmación o bloquear lecturas, usa el alcance `read-in-cwd` en `permissions` (denegarlo también bloquea todos los comandos de shell); ver [permission_en.md](../permission_en.md). La escritura sigue confinada al proyecto.
 
 Los alcances de permiso y las opciones del prompt de confirmación están en [permission.md](../permission.md); la notificación por script al final del turno está en [notify.md](../notify.md).
 

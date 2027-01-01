@@ -25,7 +25,11 @@ capítulos do manual.
    **Adicionar modelo** e siga as opções numeradas (nuvem, OpenRouter ou endpoint
    local). O cadastro testa a conexão e grava a credencial cifrada em
    `.dscode/settings.json`. Para gerenciar esquemas e associações depois, use
-   `/model-matrix`; `/settings` abre a central de configurações.
+   `/scheme`; `/settings` abre a central de configurações.
+   Na revisão, **Tool calls** e **Multimodal** já vêm ligados quando o modelo é
+   conhecido por suportá-los. `T` e `M` alteram; para mudar depois, use `E`
+   (editar) no cadastro. Em um modelo que o DsCode não conhece, confira o
+   **Multimodal**: ele começa desligado.
 2. **Abra uma conversa focada** — `/new`. Diga o objetivo, o que já tentou e como
    você vai reconhecer o sucesso.
 3. **Oriente-se pelo manual e pelo tour** — `/quickstart` mostra o pipeline SDD em
@@ -43,8 +47,11 @@ capítulos do manual.
   agente para ler o código relevante antes de alterar e verificar depois.
 - **Regras persistentes.** `/steering-add` grava uma regra que vale em todas as
   sessões; `/steering-list`, `/steering-alter` e `/steering-remove` administram
-  essas regras. `/skills` mostra as skills disponíveis e `/mcp` mostra os
-  servidores e ferramentas externas conectados.
+  essas regras. `/skills` e `/skill` sem argumentos abrem a Central de Skills
+  (listar, buscar, criar, editar, importar, duplicar, ativar/desativar,
+  selecionar, excluir e recarregar sem escrever YAML); os subcomandos textuais
+  de `/skill` continuam disponíveis para automação. `/mcp` mostra os servidores
+  e ferramentas externas conectados.
 - **Acompanhe o consumo.** `/context` mostra tokens, janela, cache, mensagens e
   custo do contexto atual; `/budget` mostra o custo acumulado do projeto.
 - **Registre o que não pode desaparecer.** `/notes-add <text> --deadline` cria uma
@@ -123,6 +130,11 @@ capítulos do manual.
   é uma ação separada.
 - **Onde ficam os relatórios e ledgers?** Relatórios de auditoria em
   `.dscode/reports/`; ledger de estabilização em `.dscode/stabilize/`.
+- **Posso alternar com o Claude Code?** Sim. Com o Claude Code no computador, o
+  DsCode cria em `.claude/` as skills `/spec-plan`, `/spec-new`,
+  `/spec-implement`, `/spec-pipe` e `/spec-list` para ele. Para continuar aqui,
+  abra o DsCode no projeto e peça para continuar, ou rode
+  `/spec-implement <spec-number>`: as tarefas já concluídas não são refeitas.
 - **Os testes do projeto rodam durante o `/spec-pipe`?** Não como condição de
   entrega. Rode-os explicitamente pela CI, pelo hook de push ou dentro do
   `/spec-test`.

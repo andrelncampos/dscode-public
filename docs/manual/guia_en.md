@@ -24,7 +24,11 @@ It does not replace the command reference or the other manual chapters.
    **Adicionar modelo** and follow the numbered options (cloud, OpenRouter or
    local endpoint). Registration tests the connection and stores the credential
    encrypted in `.dscode/settings.json`. To manage schemes and assignments later,
-   use `/model-matrix`; `/settings` opens the settings center.
+   use `/scheme`; `/settings` opens the settings center.
+   On the review step, **Tool calls** and **Multimodal** are already on when the
+   model is known to support them. `T` and `M` switch them; to change them later,
+   use `E` (edit) on the registration. For a model DsCode does not know, check
+   **Multimodal**: it starts off.
 2. **Open a focused conversation** — `/new`. Describe the goal, what you already
    tried and how you will recognize success.
 3. **Find your way through the manual and the tour** — `/quickstart` shows the SDD
@@ -42,8 +46,10 @@ It does not replace the command reference or the other manual chapters.
   agent to read the relevant code before changing it and to verify it afterwards.
 - **Persistent rules.** `/steering-add` records a rule that applies to every
   session; `/steering-list`, `/steering-alter` and `/steering-remove` manage those
-  rules. `/skills` shows the available skills and `/mcp` shows the connected
-  external servers and tools.
+  rules. `/skills` and bare `/skill` open the Skills Central (list, search,
+  create, edit, import, duplicate, select, activate/deactivate, delete and
+  refresh without writing YAML); textual `/skill` subcommands remain available
+  for automation. `/mcp` shows the connected external servers and tools.
 - **Track consumption.** `/context` shows tokens, window, cache, messages and cost
   of the current context; `/budget` shows the accumulated project cost.
 - **Record what must not disappear.** `/notes-add <text> --deadline` creates a
@@ -121,6 +127,11 @@ It does not replace the command reference or the other manual chapters.
   certification — `/spec-test` is a separate action.
 - **Where are the reports and ledgers?** Audit reports in `.dscode/reports/`;
   stabilization ledger in `.dscode/stabilize/`.
+- **Can I switch with Claude Code?** Yes. With Claude Code on the computer,
+  DsCode creates in `.claude/` the skills `/spec-plan`, `/spec-new`,
+  `/spec-implement`, `/spec-pipe` and `/spec-list` for it. To continue here, open
+  DsCode in the project and ask it to continue, or run
+  `/spec-implement <spec-number>`: finished tasks are not redone.
 - **Do the project tests run during `/spec-pipe`?** Not as a delivery condition.
   Run them explicitly through CI, the pre-push hook or inside `/spec-test`.
 
